@@ -24,11 +24,6 @@ html {
     #fff;
 }
 
-.logo {
-  top: 60px;
-  left: 70px;
-}
-
 .illustration {
   width: min(420px, 28vw);
 }

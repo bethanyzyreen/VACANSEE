@@ -16,11 +16,12 @@ $error = "";
 </head>
 
 <body>
-  <div class="page position-relative overflow-hidden min-vh-100 d-flex align-items-center">
-    <div class="logo position-absolute d-flex align-items-center gap-2 text-white fw-bold fs-3">
+  <div class="page position-relative overflow-hidden min-vh-100 d-flex flex-column">
+    <div class="logo-bar d-flex align-items-center gap-2 text-white fw-bold fs-3">
       <img src="assets/img/logo%20without%20bg.svg" alt="Vacansee logo" width="30" height="30">Vacansee
     </div>
 
+    <div class="flex-grow-1 d-flex align-items-center py-4">
     <div class="login-card bg-white w-100 p-5 ms-lg-5">
       <div class="text-center mb-4">
         <h1 class="fs-2 fw-bold mb-1">Welcome back!</h1>
@@ -71,6 +72,7 @@ $error = "";
       <div class="text-center mt-3">
         <a href="rooms.php" class="fw-semibold text-decoration-none">View rooms without logging in</a>
       </div>
+    </div>
     </div>
 
     <img class="illustration d-none d-lg-block position-absolute top-50 end-0 me-5 translate-middle-y"
