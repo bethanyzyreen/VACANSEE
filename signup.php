@@ -16,10 +16,12 @@ $error = "";
 </head>
 
 <body>
-  <div class="page position-relative overflow-hidden min-vh-100 d-flex align-items-center">
-    <div class="logo position-absolute d-flex align-items-center gap-2 text-white fw-bold fs-3">
+  <div class="page position-relative overflow-hidden min-vh-100 d-flex flex-column">
+    <header class="logo d-flex align-items-center gap-2 text-white fw-bold fs-3 p-4 p-lg-5">
       <img src="assets/img/logo%20without%20bg.svg" alt="Vacansee logo" width="30" height="30">Vacansee
-    </div>
+    </header>
+
+    <main class="flex-grow-1 d-flex align-items-center pb-4">
 
     <div class="login-card bg-white w-100 p-5 ms-lg-5">
       <div class="text-center mb-4">
@@ -96,6 +98,7 @@ $error = "";
         <a href="login.php" class="fw-bold text-decoration-none">Log in</a>
       </div>
     </div>
+    </main>
 
     <img class="illustration d-none d-lg-block position-absolute top-50 end-0 me-5 translate-middle-y"
       src="assets/img/glass.svg" alt="Vacansee glass panes" onerror="this.style.visibility='hidden'">
