@@ -66,37 +66,41 @@ include "shared/layout/head.php";
         </div>
       <?php } ?>
 
-      <div class="schedule-grid d-none d-md-grid px-4 mb-2 text-muted-brand small fw-semibold">
-        <div>Time</div>
-        <div>Details</div>
-        <div>Status</div>
-        <div>Action</div>
+            <div class="px-4 mb-2 d-none d-md-block text-muted-brand small fw-semibold">
+        <div class="row gx-3">
+          <div class="col-md-3">Time</div>
+          <div class="col-md-3">Details</div>
+          <div class="col-md-3">Status</div>
+          <div class="col-md-3">Action</div>
+        </div>
       </div>
 
       <div class="d-flex flex-column gap-3">
         <?php foreach ($schedule as $i => $slot) {
           $st = $statuses[$slot['status']];
         ?>
-          <div class="bg-white border rounded-4 px-4 py-3 schedule-grid">
-            <div class="fw-bold"><?php echo htmlspecialchars($slot['label']) ?></div>
-            <div class="text-muted-brand"><?php echo htmlspecialchars($slot['details']) ?></div>
-            <div>
-              <span class="status-pill status-<?php echo $slot['status'] ?> badge badge-lg rounded-pill fw-semibold px-3 py-2 d-inline-flex align-items-center gap-2">
-                <i data-lucide="<?php echo $st['icon'] ?>" width="16" height="16"></i><?php echo $st['label'] ?>
-              </span>
-            </div>
-            <div>
-              <?php if ($slot['action'] == 'reserve') { ?>
-                <a href="reservation_form.php?room=<?php echo urlencode($room_code) ?>&date=<?php echo urlencode($form_date) ?>&start_time=<?php echo urlencode($slot['start']) ?>&end_time=<?php echo urlencode($slot['end']) ?>"
-                  class="btn btn-brand text-white fw-semibold w-100 d-inline-flex align-items-center justify-content-center gap-2">
-                  <i data-lucide="calendar-plus" width="18" height="18"></i>Reserve
-                </a>
-            <?php } elseif ($slot['action'] == 'report') { ?>
-                <a href="report_cancellation.php?room=<?php echo urlencode($room_code) ?>&date=<?php echo urlencode($form_date) ?>&time=<?php echo urlencode($slot['label']) ?>"
-                  class="btn btn-outline-brand fw-semibold w-100 d-inline-flex align-items-center justify-content-center gap-2">
-                  <i data-lucide="flag" width="18" height="18"></i>Report cancellation
-                </a>
-              <?php } ?>
+          <div class="bg-white border rounded-4 px-4 py-3">
+            <div class="row gx-3 gy-2 align-items-center">
+              <div class="col-12 col-md-3 fw-bold"><?php echo htmlspecialchars($slot['label']) ?></div>
+              <div class="col-12 col-md-3 text-muted-brand"><?php echo htmlspecialchars($slot['details']) ?></div>
+              <div class="col-12 col-md-3">
+                <span class="status-pill status-<?php echo $slot['status'] ?> badge badge-lg rounded-pill fw-semibold px-3 py-2 d-inline-flex align-items-center gap-2">
+                  <i data-lucide="<?php echo $st['icon'] ?>" width="16" height="16"></i><?php echo $st['label'] ?>
+                </span>
+              </div>
+              <div class="col-12 col-md-3">
+                <?php if ($slot['action'] == 'reserve') { ?>
+                  <a href="reservation_form.php?room=<?php echo urlencode($room_code) ?>&date=<?php echo urlencode($form_date) ?>&start_time=<?php echo urlencode($slot['start']) ?>&end_time=<?php echo urlencode($slot['end']) ?>"
+                    class="btn btn-brand text-white fw-semibold w-100 d-inline-flex align-items-center justify-content-center gap-2">
+                    <i data-lucide="calendar-plus" width="18" height="18"></i>Reserve
+                  </a>
+                <?php } elseif ($slot['action'] == 'report') { ?>
+                  <a href="report_cancellation.php?room=<?php echo urlencode($room_code) ?>&date=<?php echo urlencode($form_date) ?>&time=<?php echo urlencode($slot['label']) ?>"
+                    class="btn btn-outline-brand fw-semibold w-100 d-inline-flex align-items-center justify-content-center gap-2">
+                    <i data-lucide="flag" width="18" height="18"></i>Report cancellation
+                  </a>
+                <?php } ?>
+              </div>
             </div>
           </div>
         <?php } ?>

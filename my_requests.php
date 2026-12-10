@@ -49,42 +49,46 @@ include "shared/layout/head.php";
         </div>
       <?php } ?>
 
-      <div class="requests-grid d-none d-lg-grid px-4 mb-2 text-muted-brand small fw-semibold">
-        <div>Room</div>
-        <div>Date</div>
-        <div>Time</div>
-        <div>Type</div>
-        <div>Status</div>
-        <div>Action</div>
+            <div class="px-4 mb-2 d-none d-lg-block text-muted-brand small fw-semibold">
+        <div class="row gx-3">
+          <div class="col-lg-2">Room</div>
+          <div class="col-lg-2">Date</div>
+          <div class="col-lg-2">Time</div>
+          <div class="col-lg-2">Type</div>
+          <div class="col-lg-2">Status</div>
+          <div class="col-lg-2">Action</div>
+        </div>
       </div>
 
       <div class="d-flex flex-column gap-3">
         <?php foreach ($requests as $i => $req) {
           $st = $request_statuses[$req['status']];
         ?>
-          <div class="bg-white border rounded-4 px-4 py-3 requests-grid">
-            <div class="fw-bold d-flex align-items-center gap-2">
-              <i data-lucide="door-open" width="18" height="18"></i>
-              <span><?php echo htmlspecialchars($req['room']) ?></span>
-            </div>
-            <div><?php echo htmlspecialchars($req['date']) ?></div>
-            <div><?php echo htmlspecialchars($req['time']) ?></div>
-            <div><?php echo htmlspecialchars($req['type']) ?></div>
-            <div>
-              <span class="status-pill <?php echo $st['class'] ?> badge rounded-pill fw-semibold px-3 py-2 d-inline-flex align-items-center gap-2">
-                <i data-lucide="<?php echo $st['icon'] ?>" width="15" height="15"></i><?php echo $st['label'] ?>
-              </span>
-            </div>
-            <div>
-              <?php if ($req['can_withdraw']) { ?>
-                <form method="post" class="m-0">
-                  <input type="hidden" name="withdraw_index" value="<?php echo $i ?>">
-                  <button type="submit"
-                    class="btn btn-withdraw fw-semibold w-100 d-inline-flex align-items-center justify-content-center gap-2">
-                    <i data-lucide="x" width="16" height="16"></i>Withdraw
-                  </button>
-                </form>
-              <?php } ?>
+          <div class="bg-white border rounded-4 px-4 py-3">
+            <div class="row gx-3 gy-2 align-items-center">
+              <div class="col-12 col-lg-2 fw-bold d-flex align-items-center gap-2">
+                <i data-lucide="door-open" width="18" height="18"></i>
+                <span><?php echo htmlspecialchars($req['room']) ?></span>
+              </div>
+              <div class="col-12 col-lg-2"><?php echo htmlspecialchars($req['date']) ?></div>
+              <div class="col-12 col-lg-2"><?php echo htmlspecialchars($req['time']) ?></div>
+              <div class="col-12 col-lg-2"><?php echo htmlspecialchars($req['type']) ?></div>
+              <div class="col-12 col-lg-2">
+                <span class="status-pill <?php echo $st['class'] ?> badge rounded-pill fw-semibold px-3 py-2 d-inline-flex align-items-center gap-2">
+                  <i data-lucide="<?php echo $st['icon'] ?>" width="15" height="15"></i><?php echo $st['label'] ?>
+                </span>
+              </div>
+              <div class="col-12 col-lg-2">
+                <?php if ($req['can_withdraw']) { ?>
+                  <form method="post" class="m-0">
+                    <input type="hidden" name="withdraw_index" value="<?php echo $i ?>">
+                    <button type="submit"
+                      class="btn btn-withdraw fw-semibold w-100 d-inline-flex align-items-center justify-content-center gap-2">
+                      <i data-lucide="x" width="16" height="16"></i>Withdraw
+                    </button>
+                  </form>
+                <?php } ?>
+              </div>
             </div>
           </div>
         <?php } ?>

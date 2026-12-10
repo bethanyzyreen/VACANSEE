@@ -255,33 +255,6 @@ textarea.form-control {
   box-shadow: none;
 }
 
-.schedule-grid {
-  display: grid;
-  gap: 0.75rem 1rem;
-  align-items: center;
-}
-
-@media (min-width: 768px) {
-  .schedule-grid {
-    grid-template-columns: 1.15fr 1.45fr 1.1fr minmax(185px, 1.15fr);
-  }
-}
-
-.requests-grid {
-  display: grid;
-  gap: 0.75rem 1rem;
-  align-items: center;
-}
-
-@media (min-width: 992px) {
-  .requests-grid {
-    grid-template-columns: 0.85fr 0.95fr 1.35fr 1.2fr 1.15fr minmax(
-        135px,
-        0.9fr
-      );
-  }
-}
-
 .btn-withdraw {
   height: 40px;
   border-radius: 10px;
