@@ -1,0 +1,55 @@
+<?php
+function render_sidebar(array $buildings, array $rooms, string $building, array $user, string $query = '')
+{
+?>
+<aside class="sidebar flex-shrink-0 d-flex flex-column text-white px-4 py-3">
+  <div class="d-flex align-items-center gap-2 fw-bold fs-4 p-2 mb-2">
+    <img src="assets/img/logo%20without%20bg.svg" alt="Vacansee logo" width="30" height="30">Vacansee
+  </div>
+
+  <div class="d-flex align-items-center gap-3 bg-white bg-opacity-10 rounded-3 p-3 mb-3">
+    <div class="rounded-circle bg-brand-soft text-brand d-flex align-items-center justify-content-center flex-shrink-0 icon-sm">
+      <i data-lucide="user" width="22" height="22"></i>
+    </div>
+        <div class="flex-grow-1 fw-semibold"><?php echo htmlspecialchars($user['name']) ?></div>
+    <i data-lucide="chevron-down" width="18" height="18"></i>
+  </div>
+
+  <nav class="d-flex flex-column gap-2">
+    <?php foreach ($buildings as $key => $b) {
+      $count = 0;
+      foreach ($rooms as $r) {
+        if ($r['building'] == $key) {
+          $count++;
+        }
+      }
+    ?>
+      <a href="rooms.php?building=<?php echo $key ?><?php if ($query != '') { echo '&' . $query; } ?>"
+        class="d-flex align-items-center gap-3 text-white text-decoration-none rounded-3 px-3 py-2 <?php if ($key == $building) { echo 'bg-white bg-opacity-10'; } ?>">
+        <i data-lucide="<?php echo $b['icon'] ?>" width="22" height="22"></i>
+        <div>
+          <div class="fw-semibold"><?php echo htmlspecialchars($b['name']) ?></div>
+          <div class="small"><?php echo $count ?> Rooms</div>
+        </div>
+      </a>
+    <?php } ?>
+
+    <a href="#" class="d-flex align-items-center gap-3 text-white text-decoration-none fw-semibold px-3 py-2">
+      <i data-lucide="upload" width="22" height="22"></i>Add / Edit Schedule
+    </a>
+    <a href="#" class="d-flex align-items-center gap-3 text-white text-decoration-none fw-semibold px-3 py-2">
+      <i data-lucide="clipboard-list" width="22" height="22"></i>My Requests
+    </a>
+    <a href="#" class="d-flex align-items-center gap-3 text-white text-decoration-none fw-semibold px-3 py-2">
+      <i data-lucide="bell" width="22" height="22"></i>Notifications
+    </a>
+  </nav>
+
+    <img src="assets/img/no_bg.png" alt="" class="mx-auto mt-auto mb-4 w-75" onerror="this.style.visibility='hidden'">
+
+  <a href="logout.php" class="btn btn-outline-light d-flex align-items-center justify-content-center gap-2 py-2">
+    <i data-lucide="log-out" width="18" height="18"></i>Log out
+  </a>
+</aside>
+<?php
+}

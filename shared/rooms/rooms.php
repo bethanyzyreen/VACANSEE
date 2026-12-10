@@ -1,0 +1,119 @@
+<?php
+include "shared/data/rooms.php";
+include "shared/auth/user.php";
+include "shared/layout/sidebar.php";
+include "shared/rooms/room_card.php";
+include "shared/core/helpers.php";
+include "shared/ui/select_field.php";
+
+$building = "new";
+if (isset($_GET['building']) && isset($buildings[$_GET['building']])) {
+  $building = $_GET['building'];
+}
+
+$floors = $buildings[$building]['floors'];
+$floor = $floors[0];
+if (isset($_GET['floor']) && in_array((int) $_GET['floor'], $floors)) {
+  $floor = (int) $_GET['floor'];
+}
+
+$status = "all";
+if (isset($_GET['status']) && isset($statuses[$_GET['status']])) {
+  $status = $_GET['status'];
+}
+
+$day = date('l');
+if (isset($_GET['day']) && in_array($_GET['day'], $days)) {
+  $day = $_GET['day'];
+}
+
+$time = "now";
+if (isset($_GET['time']) && isset($time_slots[$_GET['time']])) {
+  $time = $_GET['time'];
+}
+
+$status_filters = ['all' => ['label' => 'All', 'icon' => 'layout-grid']] + $statuses;
+$keep = build_query(['day' => $day, 'time' => $time]);
+
+
+$shown = [];
+foreach ($rooms as $r) {
+  if ($r['building'] == $building && $r['floor'] == $floor && ($status == "all" || $r['status'] == $status)) {
+    $shown[] = $r;
+  }
+}
+
+$title = "Rooms";
+include "shared/layout/head.php";
+?>
+
+<body class="page-bg">
+  <div class="d-flex min-vh-100">
+    <?php render_sidebar($buildings, $rooms, $building, $user, $keep); ?>
+
+    <main class="flex-grow-1 px-4 py-5">
+      <div class="d-flex flex-wrap align-items-center gap-3 mb-3">
+        <div class="bg-brand-solid text-white rounded-4 d-flex align-items-center justify-content-center icon-lg">
+          <i data-lucide="<?php echo $buildings[$building]['icon'] ?>" width="26" height="26"></i>
+        </div>
+        <div class="me-auto">
+          <h1 class="page-title fw-bold text-brand mb-0"><?php echo htmlspecialchars($buildings[$building]['name']) ?></h1>
+          <div class="text-muted-brand"><?php echo $ordinals[$floor] ?> Floor - Click a room to see its schedule</div>
+        </div>
+        <div class="position-relative">
+          <i data-lucide="search" width="18" height="18"
+            class="field-icon position-absolute top-50 translate-middle-y ms-3 pe-none"></i>
+          <input type="search" id="search" class="form-control field-input" placeholder="Search room, e.g. NB 101">
+        </div>
+      </div>
+      <div class="d-flex justify-content-center flex-wrap gap-3 mb-3">
+        <?php foreach ($floors as $n) { ?>
+          <a href="?<?php echo build_query(['building' => $building, 'floor' => $n, 'status' => $status, 'day' => $day, 'time' => $time]) ?>"
+            class="btn fw-semibold px-4 py-2 <?php echo $n == $floor ? 'bg-brand-solid text-white' : 'bg-brand-soft text-brand' ?>"><?php echo $ordinals[$n] ?> Floor</a>
+        <?php } ?>
+      </div>
+
+      <hr class="section-divider mb-3">
+
+      <div class="d-flex flex-wrap align-items-center gap-3 mb-3">
+        <form method="get" class="d-flex flex-wrap gap-2">
+          <input type="hidden" name="building" value="<?php echo $building ?>">
+          <input type="hidden" name="floor" value="<?php echo $floor ?>">
+          <input type="hidden" name="status" value="<?php echo $status ?>">
+
+          <?php render_select_field('calendar', 'day', array_combine($days, $days), $day); ?>
+          <?php render_select_field('clock', 'time', $time_slots, $time); ?>
+        </form>
+
+        <div class="d-flex flex-wrap gap-2 ms-auto">
+          <?php foreach ($status_filters as $key => $f) { ?>
+            <a href="?<?php echo build_query(['building' => $building, 'floor' => $floor, 'status' => $key, 'day' => $day, 'time' => $time]) ?>"
+              class="filter-pill btn btn-sm rounded-pill fw-semibold px-3 d-inline-flex align-items-center gap-2 <?php echo $key == 'all' ? 'filter-all' : 'status-pill status-' . $key ?> <?php if ($key == $status) { echo 'active'; } ?>">
+              <i data-lucide="<?php echo $f['icon'] ?>" width="16" height="16"></i><?php echo $f['label'] ?>
+            </a>
+          <?php } ?>
+        </div>
+      </div>
+      
+
+      <div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-3">
+        <?php foreach ($shown as $room) {
+            render_room_card($room, $statuses);
+        } ?>
+      </div>
+    </main>
+  </div>
+
+  <?php include "shared/layout/scripts.php"; ?>
+  <script>
+    document.getElementById("search").addEventListener("input", function (e) {
+      var q = e.target.value.toLowerCase().trim();
+      var items = document.querySelectorAll(".room-item");
+      for (var i = 0; i < items.length; i++) {
+        items[i].classList.toggle("d-none", items[i].dataset.name.indexOf(q) == -1);
+      }
+    });
+  </script>
+</body>
+
+</html>
