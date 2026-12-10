@@ -65,7 +65,7 @@ include "shared/layout/head.php";
       </div>
 
       <form method="post">
-        <div class="bg-white border rounded-4 p-4">
+        <div class="reservation-card bg-white p-4 px-md-5">
           <?php if ($error != "") { ?>
             <div class="alert alert-danger d-flex align-items-center gap-2 py-2 mb-3" role="alert">
               <i data-lucide="triangle-alert" width="20" height="20"></i>
@@ -80,9 +80,9 @@ include "shared/layout/head.php";
             </div>
           <?php } ?>
 
-          <h2 class="fs-5 fw-bold text-brand mb-2">Schedule</h2>
+          <h2 class="fs-5 fw-bold text-brand mb-3">Schedule</h2>
 
-          <div class="row g-2 g-md-3">
+          <div class="row g-3">
             <div class="col-md-6">
               <label for="room-input" class="form-label fw-semibold mb-1">Room</label>
               <div class="position-relative">
@@ -124,14 +124,14 @@ include "shared/layout/head.php";
             </div>
           </div>
 
-          <div class="status-available d-flex align-items-center gap-2 mt-2 small fw-semibold" id="conflict-status">
+          <div class="status-available d-flex align-items-center gap-2 mt-2 pt-1 small fw-semibold" id="conflict-status">
             <i data-lucide="circle-check" width="18" height="18" class="text-status"></i>
             <span class="text-status">No schedule conflict found</span>
           </div>
 
-          <h2 class="fs-5 fw-bold text-brand mt-3 mb-2">Class details</h2>
+          <h2 class="fs-5 fw-bold text-brand mt-4 mb-3">Class details</h2>
 
-          <div class="row g-2 g-md-3">
+          <div class="row g-3">
             <div class="col-md-6">
               <label for="section-input" class="form-label fw-semibold mb-1">Section</label>
               <div class="position-relative">

@@ -258,3 +258,42 @@ textarea.form-control {
     grid-template-columns: 1.15fr 1.45fr 1.1fr minmax(185px, 1.15fr);
   }
 }
+
+.reservation-card {
+  border: 1px solid #e4dedf;
+  border-radius: 20px;
+  box-shadow: 0 4px 20px rgba(36, 24, 25, 0.04);
+}
+
+.reservation-card .form-label {
+  font-size: 0.92rem;
+  color: #2c1e1f;
+}
+
+.reservation-card .form-control {
+  height: 42px;
+  border-color: #d3c9ca;
+  border-radius: 10px;
+  font-size: 0.95rem;
+}
+
+.reservation-card textarea.form-control {
+  height: 88px;
+  padding: 0.65rem 0.9rem;
+  resize: none;
+}
+
+.reservation-card .form-control::placeholder {
+  color: #8f8485;
+}
+
+.reservation-card .btn {
+  height: 42px;
+  border-radius: 10px;
+  font-size: 0.95rem;
+}
+
+.reservation-card hr {
+  border-color: #e2dbdc;
+  opacity: 1;
+}
