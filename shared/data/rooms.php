@@ -1,8 +1,8 @@
 <?php
 $buildings = [
-  'main' => ['name' => 'Main Building', 'icon' => 'building-2'],
-  'new' => ['name' => 'New Building', 'icon' => 'building-2'],
-  'lab' => ['name' => 'Computer Laboratory', 'icon' => 'monitor'],
+  'main' => ['name' => 'Main Building', 'icon' => 'building-2', 'floors' => [1, 2]],
+  'new' => ['name' => 'New Building', 'icon' => 'building-2', 'floors' => [1, 2, 3, 4]],
+  'lab' => ['name' => 'Computer Laboratory', 'icon' => 'monitor', 'floors' => [2]],
 ];
 
 $statuses = [

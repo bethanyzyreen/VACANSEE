@@ -48,6 +48,10 @@ html {
   border-color: var(--field-border);
 }
 
+textarea.form-control {
+  height: auto;
+}
+
 .form-control:focus {
   border-color: var(--brand);
   box-shadow: 0 0 0 0.25rem rgba(122, 22, 24, 0.25);
@@ -75,6 +79,19 @@ html {
 .btn-brand:hover {
   color: #fff;
   opacity: 0.9;
+}
+
+.btn-outline-brand {
+  height: 48px;
+  background: #fff;
+  color: var(--bs-body-color);
+  border-color: var(--field-border);
+}
+
+.btn-outline-brand:hover {
+  background: var(--brand-soft);
+  color: var(--brand);
+  border-color: var(--brand);
 }
 
 /* shared helpers */
@@ -192,6 +209,10 @@ html {
 
 .status-soft {
   background: var(--status-soft);
+  color: var(--status-text);
+}
+
+.text-status {
   color: var(--status-text);
 }
 
