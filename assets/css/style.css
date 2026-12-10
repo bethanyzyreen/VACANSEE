@@ -297,3 +297,22 @@ textarea.form-control {
   border-color: #e2dbdc;
   opacity: 1;
 }
+
+.confirmed-card {
+  max-width: 580px;
+  border-radius: 28px;
+  box-shadow: 0 24px 60px rgba(36, 5, 8, 0.35);
+}
+
+.confirmed-art {
+  height: 140px;
+  width: auto;
+  margin-bottom: 12px;
+  transform: translateX(18px);
+}
+
+.confirmed-card .btn {
+  height: 44px;
+  border-radius: 10px;
+  font-size: 0.95rem;
+}

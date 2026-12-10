@@ -36,7 +36,13 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') == 'POST') {
   } elseif ($start_ts === false || $end_ts === false || $end_ts <= $start_ts) {
     $error = "End time must be later than start time.";
   } else {
-    $success = "Reservation request for " . $room_code . " (" . $date_value . ", " . $start_time . " - " . $end_time . ") has been submitted.";
+    header("Location: reservation_confirmed.php?" . http_build_query([
+      'room' => $room_code,
+      'date' => $date_value,
+      'start_time' => $start_time,
+      'end_time' => $end_time,
+    ]));
+    exit;
   }
 }
 
