@@ -275,7 +275,10 @@ textarea.form-control {
 
 @media (min-width: 992px) {
   .requests-grid {
-    grid-template-columns: 0.85fr 0.95fr 1.35fr 1.2fr 1.15fr minmax(135px, 0.9fr);
+    grid-template-columns: 0.85fr 0.95fr 1.35fr 1.2fr 1.15fr minmax(
+        135px,
+        0.9fr
+      );
   }
 }
 
@@ -309,6 +312,17 @@ textarea.form-control {
   border-color: #d3c9ca;
   border-radius: 10px;
   font-size: 0.95rem;
+}
+
+.reservation-card .select-field {
+  height: 44px;
+  border-color: #d3c9ca;
+  border-radius: 10px;
+  font-size: 0.95rem;
+}
+
+.reservation-card textarea.reason-box {
+  height: 200px;
 }
 
 .reservation-card textarea.form-control {

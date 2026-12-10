@@ -1,0 +1,167 @@
+<?php
+include "shared/data/rooms.php";
+include "shared/auth/user.php";
+include "shared/layout/sidebar.php";
+
+$report_types = [
+  'cancelled' => 'Cancelled class',
+  'moved_room' => 'Moved to another room',
+  'moved_time' => 'Moved to another time',
+];
+
+$room_code = trim($_POST['room'] ?? ($_GET['room'] ?? 'NB 101'));
+if ($room_code == '') {
+  $room_code = 'NB 101';
+}
+
+$building = 'new';
+foreach ($rooms as $r) {
+  if (strcasecmp($r['code'], $room_code) == 0) {
+    $room_code = $r['code'];
+    $building = $r['building'];
+    break;
+  }
+}
+
+$date_value = trim($_POST['date'] ?? ($_GET['date'] ?? date('M j, Y')));
+$time_value = trim($_POST['time'] ?? ($_GET['time'] ?? '2:30 – 4:00 PM'));
+$section = trim($_POST['section'] ?? '');
+$report_type = trim($_POST['type'] ?? 'cancelled');
+$reason = trim($_POST['reason'] ?? '');
+
+$error = "";
+
+if (($_SERVER['REQUEST_METHOD'] ?? '') == 'POST') {
+  if ($room_code == '' || $date_value == '' || $time_value == '' || $section == '' || $reason == '') {
+    $error = "Please fill in all report fields.";
+  } elseif (!isset($report_types[$report_type])) {
+    $error = "Please choose a valid report type.";
+  } else {
+    header("Location: my_requests.php");
+    exit;
+  }
+}
+
+$title = "Report Cancellation";
+include "shared/layout/head.php";
+?>
+
+<body class="page-bg">
+  <div class="d-flex min-vh-100">
+    <?php render_sidebar($buildings, $rooms, $building, $user); ?>
+
+    <main class="flex-grow-1 d-flex flex-column justify-content-center px-4 px-lg-5 py-4">
+      <a href="room_details.php?room=<?php echo urlencode($room_code) ?>"
+        class="d-inline-flex align-items-center gap-2 text-decoration-none fw-semibold small mb-2">
+        <i data-lucide="arrow-left" width="16" height="16"></i>Back to Room <?php echo htmlspecialchars($room_code) ?>
+      </a>
+
+      <div class="d-flex align-items-center gap-3 mb-3">
+        <div class="bg-brand-solid text-white rounded-4 d-flex align-items-center justify-content-center icon-lg flex-shrink-0">
+          <i data-lucide="flag" width="26" height="26"></i>
+        </div>
+        <div>
+          <h1 class="page-title fw-bold text-brand mb-0">Report Cancellation / Change</h1>
+          <div class="text-muted-brand">Your class president will confirm this before the schedule is updated</div>
+        </div>
+      </div>
+
+      <form method="post">
+        <div class="reservation-card bg-white p-4 px-md-5">
+          <?php if ($error != "") { ?>
+            <div class="alert alert-danger d-flex align-items-center gap-2 py-2 mb-3" role="alert">
+              <i data-lucide="triangle-alert" width="20" height="20"></i>
+              <div><?php echo htmlspecialchars($error) ?></div>
+            </div>
+          <?php } ?>
+
+          <h2 class="fs-5 fw-bold text-brand mb-3">Affected schedule</h2>
+
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label for="room-input" class="form-label fw-semibold mb-1">Room</label>
+              <div class="position-relative">
+                <i data-lucide="door-open" width="18" height="18"
+                  class="field-icon position-absolute top-50 translate-middle-y ms-3 pe-none"></i>
+                <input type="text" id="room-input" name="room" class="form-control field-input"
+                  value="<?php echo htmlspecialchars($room_code) ?>" required>
+              </div>
+            </div>
+
+            <div class="col-md-6">
+              <label for="date-input" class="form-label fw-semibold mb-1">Date</label>
+              <div class="position-relative">
+                <i data-lucide="calendar" width="18" height="18"
+                  class="field-icon position-absolute top-50 translate-middle-y ms-3 pe-none"></i>
+                <input type="text" id="date-input" name="date" class="form-control field-input"
+                  value="<?php echo htmlspecialchars($date_value) ?>" required>
+              </div>
+            </div>
+
+            <div class="col-md-6">
+              <label for="time-input" class="form-label fw-semibold mb-1">Time</label>
+              <div class="position-relative">
+                <i data-lucide="clock" width="18" height="18"
+                  class="field-icon position-absolute top-50 translate-middle-y ms-3 pe-none"></i>
+                <input type="text" id="time-input" name="time" class="form-control field-input"
+                  value="<?php echo htmlspecialchars($time_value) ?>" required>
+              </div>
+            </div>
+
+            <div class="col-md-6">
+              <label for="section-input" class="form-label fw-semibold mb-1">Section</label>
+              <div class="position-relative">
+                <i data-lucide="users" width="18" height="18"
+                  class="field-icon position-absolute top-50 translate-middle-y ms-3 pe-none"></i>
+                <input type="text" id="section-input" name="section" class="form-control field-input"
+                  placeholder="e.g. BSIT 3-1" value="<?php echo htmlspecialchars($section) ?>" required>
+              </div>
+            </div>
+          </div>
+
+          <h2 class="fs-5 fw-bold text-brand mt-4 mb-3">What happened</h2>
+
+          <div class="row g-3">
+            <div class="col-12">
+              <label for="type-input" class="form-label fw-semibold mb-1">Type</label>
+              <div class="position-relative">
+                <i data-lucide="file-text" width="18" height="18"
+                  class="field-icon position-absolute top-50 translate-middle-y ms-3 pe-none"></i>
+                <select id="type-input" name="type" class="form-select select-field">
+                  <?php foreach ($report_types as $value => $label) { ?>
+                    <option value="<?php echo $value ?>" <?php if ($value == $report_type) { echo 'selected'; } ?>><?php echo $label ?></option>
+                  <?php } ?>
+                </select>
+                <i data-lucide="chevron-down" width="18" height="18"
+                  class="select-chevron position-absolute top-50 translate-middle-y me-3 end-0 pe-none"></i>
+              </div>
+            </div>
+
+            <div class="col-12">
+              <label for="reason-input" class="form-label fw-semibold mb-1">Reason</label>
+              <textarea id="reason-input" name="reason" class="form-control reason-box" rows="6"
+                placeholder="Briefly explain the cancellation or change" required><?php echo htmlspecialchars($reason) ?></textarea>
+            </div>
+          </div>
+
+          <hr class="my-3">
+
+          <div class="d-flex justify-content-end gap-3">
+            <a href="room_details.php?room=<?php echo urlencode($room_code) ?>"
+              class="btn btn-outline-brand fw-semibold px-4 d-inline-flex align-items-center justify-content-center gap-2">
+              <i data-lucide="x" width="18" height="18"></i>Cancel
+            </a>
+            <button type="submit"
+              class="btn btn-brand text-white fw-semibold px-4 d-inline-flex align-items-center justify-content-center gap-2">
+              <i data-lucide="send" width="18" height="18"></i>Submit report
+            </button>
+          </div>
+        </div>
+      </form>
+    </main>
+  </div>
+
+  <?php include "shared/layout/scripts.php"; ?>
+</body>
+
+</html>

@@ -91,14 +91,11 @@ include "shared/layout/head.php";
                   class="btn btn-brand text-white fw-semibold w-100 d-inline-flex align-items-center justify-content-center gap-2">
                   <i data-lucide="calendar-plus" width="18" height="18"></i>Reserve
                 </a>
-              <?php } elseif ($slot['action'] == 'report') { ?>
-                <form method="post" class="m-0">
-                  <input type="hidden" name="report_slot" value="<?php echo $i ?>">
-                  <button type="submit"
-                    class="btn btn-outline-brand fw-semibold w-100 d-inline-flex align-items-center justify-content-center gap-2">
-                    <i data-lucide="flag" width="18" height="18"></i>Report cancellation
-                  </button>
-                </form>
+            <?php } elseif ($slot['action'] == 'report') { ?>
+                <a href="report_cancellation.php?room=<?php echo urlencode($room_code) ?>&date=<?php echo urlencode($form_date) ?>&time=<?php echo urlencode($slot['label']) ?>"
+                  class="btn btn-outline-brand fw-semibold w-100 d-inline-flex align-items-center justify-content-center gap-2">
+                  <i data-lucide="flag" width="18" height="18"></i>Report cancellation
+                </a>
               <?php } ?>
             </div>
           </div>
