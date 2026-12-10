@@ -11,9 +11,9 @@ include "shared/layout/head.php";
       <img src="assets/img/logo%20without%20bg.svg" alt="Vacansee logo" width="30" height="30">Vacansee
     </header>
 
-    <main class="flex-grow-1 d-flex align-items-center px-3 px-sm-4 pb-4">
+    <main class="flex-grow-1 d-flex align-items-center px-3 px-sm-4 ps-lg-5 pb-4">
 
-    <div class="login-card bg-white w-100 p-5">
+    <div class="login-card bg-white w-100 p-5 ms-lg-5 me-lg-auto">
       <div class="text-center mb-4">
         <h1 class="fs-2 fw-bold mb-1">Create your account</h1>
         <div>See which rooms are vacant.</div>
