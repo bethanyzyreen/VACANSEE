@@ -57,3 +57,12 @@ $rooms = [
   ['code' => 'CL 206', 'building' => 'lab', 'floor' => 2, 'status' => 'unavailable', 'note' => 'BSIT 3-2 until 12 PM'],
   ['code' => 'CL 207', 'building' => 'lab', 'floor' => 2, 'status' => 'available', 'note' => 'Free until 4 PM'],
 ];
+
+$sample_schedule = [
+  ['label' => '7:30 – 9:00 AM', 'start' => '7:30 AM', 'end' => '9:00 AM', 'details' => '[Subject] · [Section]', 'status' => 'unavailable', 'action' => ''],
+  ['label' => '9:00 – 10:30 AM', 'start' => '9:00 AM', 'end' => '10:30 AM', 'details' => 'No class scheduled', 'status' => 'available', 'action' => 'reserve'],
+  ['label' => '10:30 AM – 12:00 PM', 'start' => '10:30 AM', 'end' => '12:00 PM', 'details' => 'Checking for conflicts', 'status' => 'pending', 'action' => ''],
+  ['label' => '1:00 – 2:30 PM', 'start' => '1:00 PM', 'end' => '2:30 PM', 'details' => 'Cancellation reported', 'status' => 'cancelled', 'action' => ''],
+  ['label' => '2:30 – 4:00 PM', 'start' => '2:30 PM', 'end' => '4:00 PM', 'details' => '[Subject] · [Section]', 'status' => 'unavailable', 'action' => 'report'],
+  ['label' => '4:00 – 5:30 PM', 'start' => '4:00 PM', 'end' => '5:30 PM', 'details' => 'No class scheduled', 'status' => 'available', 'action' => 'reserve'],
+];

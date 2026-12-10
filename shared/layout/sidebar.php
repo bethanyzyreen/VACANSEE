@@ -3,11 +3,11 @@ function render_sidebar(array $buildings, array $rooms, string $building, array 
 {
 ?>
 <aside class="sidebar flex-shrink-0 d-flex flex-column text-white px-4 py-3">
-  <div class="d-flex align-items-center gap-2 fw-bold fs-4 p-2 mb-2">
+  <div class="d-flex align-items-center gap-2 fw-bold fs-4 p-2 mb-1">
     <img src="assets/img/logo%20without%20bg.svg" alt="Vacansee logo" width="30" height="30">Vacansee
   </div>
 
-  <div class="d-flex align-items-center gap-3 bg-white bg-opacity-10 rounded-3 p-3 mb-3">
+  <div class="d-flex align-items-center gap-3 bg-white bg-opacity-10 rounded-3 p-2 px-3 mb-2">
     <div class="rounded-circle bg-brand-soft text-brand d-flex align-items-center justify-content-center flex-shrink-0 icon-sm">
       <i data-lucide="user" width="22" height="22"></i>
     </div>
@@ -15,7 +15,7 @@ function render_sidebar(array $buildings, array $rooms, string $building, array 
     <i data-lucide="chevron-down" width="18" height="18"></i>
   </div>
 
-  <nav class="d-flex flex-column gap-2">
+  <nav class="d-flex flex-column gap-1">
     <?php foreach ($buildings as $key => $b) {
       $count = 0;
       foreach ($rooms as $r) {
@@ -45,7 +45,7 @@ function render_sidebar(array $buildings, array $rooms, string $building, array 
     </a>
   </nav>
 
-    <img src="assets/img/no_bg.png" alt="" class="mx-auto mt-auto mb-4 w-75" onerror="this.style.visibility='hidden'">
+    <img src="assets/img/no_bg.png" alt="" class="sidebar-art mx-auto mt-auto mb-3" onerror="this.style.visibility='hidden'">
 
   <a href="logout.php" class="btn btn-outline-light d-flex align-items-center justify-content-center gap-2 py-2">
     <i data-lucide="log-out" width="18" height="18"></i>Log out

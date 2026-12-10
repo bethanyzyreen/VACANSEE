@@ -158,17 +158,19 @@ include "shared/layout/head.php";
                 placeholder="Why do you need the room?" required><?php echo htmlspecialchars($purpose) ?></textarea>
             </div>
           </div>
-        </div>
 
-        <div class="d-flex justify-content-end gap-3 mt-4">
-          <a href="room_details.php?room=<?php echo urlencode($room_code) ?>"
-            class="btn btn-outline-brand fw-semibold px-4 d-inline-flex align-items-center justify-content-center gap-2">
-            <i data-lucide="x" width="18" height="18"></i>Cancel
-          </a>
-          <button type="submit"
-            class="btn btn-brand text-white fw-semibold px-4 d-inline-flex align-items-center justify-content-center gap-2">
-            <i data-lucide="send" width="18" height="18"></i>Submit request
-          </button>
+          <hr class="my-4">
+
+          <div class="d-flex justify-content-end gap-3">
+            <a href="room_details.php?room=<?php echo urlencode($room_code) ?>"
+              class="btn btn-outline-brand fw-semibold px-4 d-inline-flex align-items-center justify-content-center gap-2">
+              <i data-lucide="x" width="18" height="18"></i>Cancel
+            </a>
+            <button type="submit"
+              class="btn btn-brand text-white fw-semibold px-4 d-inline-flex align-items-center justify-content-center gap-2">
+              <i data-lucide="send" width="18" height="18"></i>Submit request
+            </button>
+          </div>
         </div>
       </form>
     </main>
