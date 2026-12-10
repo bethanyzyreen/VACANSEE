@@ -77,3 +77,14 @@ $sample_requests = [
   ['room' => 'NB 101', 'date' => 'Dec 1, 2026', 'time' => '4:00 – 5:30 PM', 'type' => 'Reservation', 'status' => 'approved', 'can_withdraw' => false],
   ['room' => 'NB 103', 'date' => 'Nov 30, 2026', 'time' => '7:30 – 9:00 AM', 'type' => 'Reservation', 'status' => 'withdrawn', 'can_withdraw' => false],
 ];
+
+$sample_notifications = [
+  ['status' => 'cancelled', 'message' => 'Your cancellation report for NB 104 is waiting for your class president.', 'date' => 'Dec 7'],
+  ['status' => 'approved', 'message' => 'Your reservation for NB 103 was approved automatically.', 'date' => 'Dec 4'],
+  ['status' => 'rejected', 'message' => 'Your reservation for NB 102 was rejected: schedule conflict.', 'date' => 'Dec 3'],
+  ['status' => 'confirmed', 'message' => 'Your cancellation report for NB 105 was confirmed by your class president.', 'date' => 'Dec 2'],
+  ['status' => 'approved', 'message' => 'Your reservation for NB 101 was approved automatically.', 'date' => 'Dec 1'],
+  ['status' => 'approved', 'message' => 'Your reservation for NB 106 was approved automatically.', 'date' => 'Nov 30'],
+  ['status' => 'rejected', 'message' => 'Your reservation for NB 104 was rejected: schedule conflict.', 'date' => 'Nov 29'],
+  ['status' => 'confirmed', 'message' => 'Your cancellation report for NB 102 was confirmed by your class president.', 'date' => 'Nov 28'],
+];
