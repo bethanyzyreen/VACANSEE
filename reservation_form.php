@@ -48,13 +48,13 @@ include "shared/layout/head.php";
   <div class="d-flex min-vh-100">
     <?php render_sidebar($buildings, $rooms, $building, $user); ?>
 
-    <main class="flex-grow-1 px-4 px-lg-5 py-4 py-lg-5">
+    <main class="flex-grow-1 px-4 px-lg-5 py-3 py-lg-4">
       <a href="room_details.php?room=<?php echo urlencode($room_code) ?>"
-        class="d-inline-flex align-items-center gap-2 text-decoration-none fw-semibold small mb-3">
+        class="d-inline-flex align-items-center gap-2 text-decoration-none fw-semibold small mb-2">
         <i data-lucide="arrow-left" width="16" height="16"></i>Back to Room <?php echo htmlspecialchars($room_code) ?>
       </a>
 
-      <div class="d-flex align-items-center gap-3 mb-4">
+      <div class="d-flex align-items-center gap-3 mb-3">
         <div class="bg-brand-solid text-white rounded-4 d-flex align-items-center justify-content-center icon-lg flex-shrink-0">
           <i data-lucide="calendar-plus" width="26" height="26"></i>
         </div>
@@ -65,26 +65,26 @@ include "shared/layout/head.php";
       </div>
 
       <form method="post">
-        <div class="bg-white border rounded-4 p-4 p-md-5">
+        <div class="bg-white border rounded-4 p-4">
           <?php if ($error != "") { ?>
-            <div class="alert alert-danger d-flex align-items-center gap-2 py-2 mb-4" role="alert">
+            <div class="alert alert-danger d-flex align-items-center gap-2 py-2 mb-3" role="alert">
               <i data-lucide="triangle-alert" width="20" height="20"></i>
               <div><?php echo htmlspecialchars($error) ?></div>
             </div>
           <?php } ?>
 
           <?php if ($success != "") { ?>
-            <div class="alert alert-success d-flex align-items-center gap-2 py-2 mb-4" role="alert">
+            <div class="alert alert-success d-flex align-items-center gap-2 py-2 mb-3" role="alert">
               <i data-lucide="circle-check" width="20" height="20"></i>
               <div><?php echo htmlspecialchars($success) ?></div>
             </div>
           <?php } ?>
 
-          <h2 class="fs-5 fw-bold text-brand mb-3">Schedule</h2>
+          <h2 class="fs-5 fw-bold text-brand mb-2">Schedule</h2>
 
-          <div class="row g-3">
+          <div class="row g-2 g-md-3">
             <div class="col-md-6">
-              <label for="room-input" class="form-label fw-semibold">Room</label>
+              <label for="room-input" class="form-label fw-semibold mb-1">Room</label>
               <div class="position-relative">
                 <i data-lucide="building-2" width="18" height="18"
                   class="field-icon position-absolute top-50 translate-middle-y ms-3 pe-none"></i>
@@ -94,7 +94,7 @@ include "shared/layout/head.php";
             </div>
 
             <div class="col-md-6">
-              <label for="date-input" class="form-label fw-semibold">Date</label>
+              <label for="date-input" class="form-label fw-semibold mb-1">Date</label>
               <div class="position-relative">
                 <i data-lucide="calendar" width="18" height="18"
                   class="field-icon position-absolute top-50 translate-middle-y ms-3 pe-none"></i>
@@ -104,7 +104,7 @@ include "shared/layout/head.php";
             </div>
 
             <div class="col-md-6">
-              <label for="start-time-input" class="form-label fw-semibold">Start time</label>
+              <label for="start-time-input" class="form-label fw-semibold mb-1">Start time</label>
               <div class="position-relative">
                 <i data-lucide="clock" width="18" height="18"
                   class="field-icon position-absolute top-50 translate-middle-y ms-3 pe-none"></i>
@@ -114,7 +114,7 @@ include "shared/layout/head.php";
             </div>
 
             <div class="col-md-6">
-              <label for="end-time-input" class="form-label fw-semibold">End time</label>
+              <label for="end-time-input" class="form-label fw-semibold mb-1">End time</label>
               <div class="position-relative">
                 <i data-lucide="clock" width="18" height="18"
                   class="field-icon position-absolute top-50 translate-middle-y ms-3 pe-none"></i>
@@ -124,16 +124,16 @@ include "shared/layout/head.php";
             </div>
           </div>
 
-          <div class="status-available d-flex align-items-center gap-2 mt-3 small fw-semibold" id="conflict-status">
+          <div class="status-available d-flex align-items-center gap-2 mt-2 small fw-semibold" id="conflict-status">
             <i data-lucide="circle-check" width="18" height="18" class="text-status"></i>
             <span class="text-status">No schedule conflict found</span>
           </div>
 
-          <h2 class="fs-5 fw-bold text-brand mt-4 mb-3">Class details</h2>
+          <h2 class="fs-5 fw-bold text-brand mt-3 mb-2">Class details</h2>
 
-          <div class="row g-3">
+          <div class="row g-2 g-md-3">
             <div class="col-md-6">
-              <label for="section-input" class="form-label fw-semibold">Section</label>
+              <label for="section-input" class="form-label fw-semibold mb-1">Section</label>
               <div class="position-relative">
                 <i data-lucide="users" width="18" height="18"
                   class="field-icon position-absolute top-50 translate-middle-y ms-3 pe-none"></i>
@@ -143,7 +143,7 @@ include "shared/layout/head.php";
             </div>
 
             <div class="col-md-6">
-              <label for="subject-input" class="form-label fw-semibold">Subject</label>
+              <label for="subject-input" class="form-label fw-semibold mb-1">Subject</label>
               <div class="position-relative">
                 <i data-lucide="book-open" width="18" height="18"
                   class="field-icon position-absolute top-50 translate-middle-y ms-3 pe-none"></i>
@@ -153,13 +153,13 @@ include "shared/layout/head.php";
             </div>
 
             <div class="col-12">
-              <label for="purpose-input" class="form-label fw-semibold">Purpose</label>
-              <textarea id="purpose-input" name="purpose" class="form-control" rows="4"
+              <label for="purpose-input" class="form-label fw-semibold mb-1">Purpose</label>
+              <textarea id="purpose-input" name="purpose" class="form-control" rows="3"
                 placeholder="Why do you need the room?" required><?php echo htmlspecialchars($purpose) ?></textarea>
             </div>
           </div>
 
-          <hr class="my-4">
+          <hr class="my-3">
 
           <div class="d-flex justify-content-end gap-3">
             <a href="room_details.php?room=<?php echo urlencode($room_code) ?>"
