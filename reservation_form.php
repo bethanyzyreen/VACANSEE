@@ -48,7 +48,7 @@ include "shared/layout/head.php";
   <div class="d-flex min-vh-100">
     <?php render_sidebar($buildings, $rooms, $building, $user); ?>
 
-    <main class="flex-grow-1 px-4 px-lg-5 py-3 py-lg-4">
+    <main class="flex-grow-1 d-flex flex-column justify-content-center px-4 px-lg-5 py-4">
       <a href="room_details.php?room=<?php echo urlencode($room_code) ?>"
         class="d-inline-flex align-items-center gap-2 text-decoration-none fw-semibold small mb-2">
         <i data-lucide="arrow-left" width="16" height="16"></i>Back to Room <?php echo htmlspecialchars($room_code) ?>

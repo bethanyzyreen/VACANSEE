@@ -271,15 +271,15 @@ textarea.form-control {
 }
 
 .reservation-card .form-control {
-  height: 42px;
+  height: 44px;
   border-color: #d3c9ca;
   border-radius: 10px;
   font-size: 0.95rem;
 }
 
 .reservation-card textarea.form-control {
-  height: 88px;
-  padding: 0.65rem 0.9rem;
+  height: 108px;
+  padding: 0.75rem 0.95rem;
   resize: none;
 }
 
@@ -288,7 +288,7 @@ textarea.form-control {
 }
 
 .reservation-card .btn {
-  height: 42px;
+  height: 44px;
   border-radius: 10px;
   font-size: 0.95rem;
 }
