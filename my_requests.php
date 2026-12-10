@@ -1,0 +1,98 @@
+<?php
+include "shared/data/rooms.php";
+include "shared/auth/user.php";
+include "shared/layout/sidebar.php";
+
+$request_statuses = [
+  'approved' => ['label' => 'Approved', 'icon' => 'circle-check-big', 'class' => 'status-available'],
+  'confirmed' => ['label' => 'Confirmed', 'icon' => 'circle-check-big', 'class' => 'status-available'],
+  'cancelled' => ['label' => 'Cancelled Schedule', 'icon' => 'calendar-x', 'class' => 'status-cancelled'],
+  'rejected' => ['label' => 'Rejected', 'icon' => 'circle-x', 'class' => 'status-rejected'],
+  'withdrawn' => ['label' => 'Withdrawn', 'icon' => 'circle-x', 'class' => 'status-unavailable'],
+];
+
+$requests = $sample_requests;
+$notice = "";
+
+if (($_SERVER['REQUEST_METHOD'] ?? '') == 'POST' && isset($_POST['withdraw_index'])) {
+  $idx = (int) $_POST['withdraw_index'];
+  if (isset($requests[$idx]) && $requests[$idx]['can_withdraw']) {
+    $requests[$idx]['status'] = 'withdrawn';
+    $requests[$idx]['can_withdraw'] = false;
+    $notice = "Withdrew request for " . $requests[$idx]['room'] . " (" . $requests[$idx]['date'] . ", " . $requests[$idx]['time'] . ").";
+  }
+}
+
+$title = "My Requests";
+include "shared/layout/head.php";
+?>
+
+<body class="page-bg">
+  <div class="d-flex min-vh-100">
+    <?php render_sidebar($buildings, $rooms, '', $user, '', 'requests'); ?>
+
+    <main class="flex-grow-1 px-4 px-lg-5 py-4 py-lg-5">
+      <div class="d-flex align-items-center gap-3 mb-4">
+        <div class="bg-brand-solid text-white rounded-4 d-flex align-items-center justify-content-center icon-lg flex-shrink-0">
+          <i data-lucide="clipboard-list" width="26" height="26"></i>
+        </div>
+        <div>
+          <h1 class="page-title fw-bold text-brand mb-0">My Requests</h1>
+          <div class="text-muted-brand">Reservations and reports you submitted</div>
+        </div>
+      </div>
+
+      <?php if ($notice != "") { ?>
+        <div class="alert alert-success d-flex align-items-center gap-2 py-2 mb-3" role="alert">
+          <i data-lucide="circle-check-big" width="20" height="20"></i>
+          <div><?php echo htmlspecialchars($notice) ?></div>
+        </div>
+      <?php } ?>
+
+      <div class="requests-grid d-none d-lg-grid px-4 mb-2 text-muted-brand small fw-semibold">
+        <div>Room</div>
+        <div>Date</div>
+        <div>Time</div>
+        <div>Type</div>
+        <div>Status</div>
+        <div>Action</div>
+      </div>
+
+      <div class="d-flex flex-column gap-3">
+        <?php foreach ($requests as $i => $req) {
+          $st = $request_statuses[$req['status']];
+        ?>
+          <div class="bg-white border rounded-4 px-4 py-3 requests-grid">
+            <div class="fw-bold d-flex align-items-center gap-2">
+              <i data-lucide="door-open" width="18" height="18"></i>
+              <span><?php echo htmlspecialchars($req['room']) ?></span>
+            </div>
+            <div><?php echo htmlspecialchars($req['date']) ?></div>
+            <div><?php echo htmlspecialchars($req['time']) ?></div>
+            <div><?php echo htmlspecialchars($req['type']) ?></div>
+            <div>
+              <span class="status-pill <?php echo $st['class'] ?> badge rounded-pill fw-semibold px-3 py-2 d-inline-flex align-items-center gap-2">
+                <i data-lucide="<?php echo $st['icon'] ?>" width="15" height="15"></i><?php echo $st['label'] ?>
+              </span>
+            </div>
+            <div>
+              <?php if ($req['can_withdraw']) { ?>
+                <form method="post" class="m-0">
+                  <input type="hidden" name="withdraw_index" value="<?php echo $i ?>">
+                  <button type="submit"
+                    class="btn btn-withdraw fw-semibold w-100 d-inline-flex align-items-center justify-content-center gap-2">
+                    <i data-lucide="x" width="16" height="16"></i>Withdraw
+                  </button>
+                </form>
+              <?php } ?>
+            </div>
+          </div>
+        <?php } ?>
+      </div>
+    </main>
+  </div>
+
+  <?php include "shared/layout/scripts.php"; ?>
+</body>
+
+</html>

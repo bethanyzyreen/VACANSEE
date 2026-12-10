@@ -1,5 +1,5 @@
 <?php
-function render_sidebar(array $buildings, array $rooms, string $building, array $user, string $query = '')
+function render_sidebar(array $buildings, array $rooms, string $building, array $user, string $query = '', string $active = '')
 {
 ?>
 <aside class="sidebar flex-shrink-0 d-flex flex-column text-white px-4 py-3">
@@ -37,7 +37,7 @@ function render_sidebar(array $buildings, array $rooms, string $building, array 
     <a href="#" class="d-flex align-items-center gap-3 text-white text-decoration-none fw-semibold px-3 py-2">
       <i data-lucide="upload" width="22" height="22"></i>Add / Edit Schedule
     </a>
-    <a href="#" class="d-flex align-items-center gap-3 text-white text-decoration-none fw-semibold px-3 py-2">
+    <a href="my_requests.php" class="d-flex align-items-center gap-3 text-white text-decoration-none fw-semibold rounded-3 px-3 py-2 <?php if ($active == 'requests') { echo 'bg-white bg-opacity-10'; } ?>">
       <i data-lucide="clipboard-list" width="22" height="22"></i>My Requests
     </a>
     <a href="#" class="d-flex align-items-center gap-3 text-white text-decoration-none fw-semibold px-3 py-2">

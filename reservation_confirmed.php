@@ -41,7 +41,7 @@ include "shared/layout/head.php";
         class="btn btn-outline-brand fw-semibold px-4 d-inline-flex align-items-center justify-content-center gap-2">
         <i data-lucide="door-open" width="18" height="18" class="text-brand"></i>Back to rooms
       </a>
-      <a href="#"
+      <a href="my_requests.php"
         class="btn btn-brand text-white fw-semibold px-4 d-inline-flex align-items-center justify-content-center gap-2">
         <i data-lucide="clipboard-list" width="18" height="18"></i>View my requests
       </a>

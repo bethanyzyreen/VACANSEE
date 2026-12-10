@@ -211,6 +211,14 @@ textarea.form-control {
   --status-pill-border: #e2b79c;
 }
 
+.status-rejected {
+  --status-bg: #fff1f2;
+  --status-border: #f3b8be;
+  --status-soft: #fde2e4;
+  --status-text: #a61d24;
+  --status-pill-border: #e9b4b8;
+}
+
 .room-card {
   background: var(--status-bg);
   border-color: var(--status-border);
@@ -257,6 +265,32 @@ textarea.form-control {
   .schedule-grid {
     grid-template-columns: 1.15fr 1.45fr 1.1fr minmax(185px, 1.15fr);
   }
+}
+
+.requests-grid {
+  display: grid;
+  gap: 0.75rem 1rem;
+  align-items: center;
+}
+
+@media (min-width: 992px) {
+  .requests-grid {
+    grid-template-columns: 0.85fr 0.95fr 1.35fr 1.2fr 1.15fr minmax(135px, 0.9fr);
+  }
+}
+
+.btn-withdraw {
+  height: 40px;
+  border-radius: 10px;
+  color: var(--brand);
+  border-color: #b79496;
+  background: #fff;
+}
+
+.btn-withdraw:hover {
+  background: var(--brand-soft);
+  color: var(--brand);
+  border-color: var(--brand);
 }
 
 .reservation-card {

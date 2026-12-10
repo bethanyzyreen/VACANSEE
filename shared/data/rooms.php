@@ -66,3 +66,14 @@ $sample_schedule = [
   ['label' => '2:30 – 4:00 PM', 'start' => '2:30 PM', 'end' => '4:00 PM', 'details' => '[Subject] · [Section]', 'status' => 'unavailable', 'action' => 'report'],
   ['label' => '4:00 – 5:30 PM', 'start' => '4:00 PM', 'end' => '5:30 PM', 'details' => 'No class scheduled', 'status' => 'available', 'action' => 'reserve'],
 ];
+
+$sample_requests = [
+  ['room' => 'NB 101', 'date' => 'Dec 8, 2026', 'time' => '9:00 – 10:30 AM', 'type' => 'Reservation', 'status' => 'approved', 'can_withdraw' => true],
+  ['room' => 'NB 104', 'date' => 'Dec 7, 2026', 'time' => '2:30 – 4:00 PM', 'type' => 'Cancellation report', 'status' => 'cancelled', 'can_withdraw' => false],
+  ['room' => 'NB 106', 'date' => 'Dec 7, 2026', 'time' => '10:30 AM – 12:00 PM', 'type' => 'Reservation', 'status' => 'approved', 'can_withdraw' => false],
+  ['room' => 'NB 103', 'date' => 'Dec 4, 2026', 'time' => '1:00 – 2:30 PM', 'type' => 'Reservation', 'status' => 'approved', 'can_withdraw' => false],
+  ['room' => 'NB 102', 'date' => 'Dec 3, 2026', 'time' => '7:30 – 9:00 AM', 'type' => 'Reservation', 'status' => 'rejected', 'can_withdraw' => false],
+  ['room' => 'NB 105', 'date' => 'Dec 2, 2026', 'time' => '1:00 – 2:30 PM', 'type' => 'Cancellation report', 'status' => 'confirmed', 'can_withdraw' => false],
+  ['room' => 'NB 101', 'date' => 'Dec 1, 2026', 'time' => '4:00 – 5:30 PM', 'type' => 'Reservation', 'status' => 'approved', 'can_withdraw' => false],
+  ['room' => 'NB 103', 'date' => 'Nov 30, 2026', 'time' => '7:30 – 9:00 AM', 'type' => 'Reservation', 'status' => 'withdrawn', 'can_withdraw' => false],
+];
