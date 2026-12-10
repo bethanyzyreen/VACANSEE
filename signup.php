@@ -1,29 +1,19 @@
 <?php
 $error = "";
+$title = "Sign Up";
+include "shared/layout/head.php";
 ?>
 
-<!doctype html>
-<html lang="en">
-
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Sign Up | Vacansee</title>
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet"
-    integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
-  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/css/style.css">
-</head>
-
+<body>
 <body>
   <div class="page position-relative overflow-hidden min-vh-100 d-flex flex-column">
     <header class="logo d-flex align-items-center gap-2 text-white fw-bold fs-3 p-4 p-lg-5">
       <img src="assets/img/logo%20without%20bg.svg" alt="Vacansee logo" width="30" height="30">Vacansee
     </header>
 
-    <main class="flex-grow-1 d-flex align-items-center pb-4">
+    <main class="flex-grow-1 d-flex align-items-center px-3 px-sm-4 pb-4">
 
-    <div class="login-card bg-white w-100 p-5 ms-lg-5">
+    <div class="login-card bg-white w-100 p-5">
       <div class="text-center mb-4">
         <h1 class="fs-2 fw-bold mb-1">Create your account</h1>
         <div>See which rooms are vacant.</div>
@@ -105,15 +95,7 @@ $error = "";
 
   </div>
 
-  <script src="https://cdn.jsdelivr.net/npm/lucide@0.460.0/dist/umd/lucide.min.js"></script>
-  <script>
-    lucide.createIcons({ attrs: { "stroke-width": 1.9 } });
-
-    function togglePassword(button) {
-      var input = button.parentElement.querySelector("input");
-      input.type = input.type === "password" ? "text" : "password";
-    }
-  </script>
+<?php include "shared/layout/scripts.php"; ?>
 </body>
 
 </html>
