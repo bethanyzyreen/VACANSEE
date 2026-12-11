@@ -5,13 +5,21 @@ include "shared/layout/head.php";
 ?>
 
 <body>
-  <div class="page position-relative overflow-hidden min-vh-100 d-flex flex-column">
-        <header class="d-flex align-items-center gap-2 text-white fw-bold fs-3 p-4 p-lg-5">
-      <img src="assets/img/logo%20without%20bg.svg" alt="Vacansee logo" width="30" height="30">Vacansee
-    </header>
+  <div class="page row g-0 min-vh-100 overflow-hidden">
+    <section class="col-12 col-md-8 col-xl-7 position-relative d-flex flex-column">
+      <span class="auth-bg auth-bg-side d-none d-md-block"></span>
 
-    <main class="flex-grow-1 d-flex align-items-center px-3 px-sm-4 ps-lg-5 pb-4">
-    <div class="login-card bg-white w-100 p-5 ms-lg-5 me-lg-auto">
+      <div class="position-relative d-flex flex-column">
+        <span class="auth-bg auth-bg-top d-md-none"></span>
+        <header class="position-relative d-flex align-items-center gap-2 text-white fw-bold fs-3 p-4 p-md-5">
+          <img src="assets/img/logo%20without%20bg.svg" alt="Vacansee logo" width="30" height="30">Vacansee
+        </header>
+        <img class="hero-art position-relative d-md-none mx-auto rounded-5"
+          src="assets/img/glass.svg" alt="Vacansee glass panes" onerror="this.style.visibility='hidden'">
+      </div>
+
+      <main class="position-relative flex-grow-1 d-flex align-items-start align-items-md-center px-3 px-sm-4 pt-3 pt-md-0 pb-4">
+    <div class="login-card bg-white w-100 p-3 p-sm-4 p-xl-5">
       <div class="text-center mb-4">
         <h1 class="fs-2 fw-bold mb-1">Welcome back!</h1>
         <div>See which rooms are vacant.</div>
@@ -62,11 +70,13 @@ include "shared/layout/head.php";
         <a href="rooms.php" class="fw-semibold text-decoration-none">View rooms without logging in</a>
       </div>
     </div>
-    </main>
+    <span class="wave-gap d-none d-md-block flex-shrink-0"></span>
+      </main>
+    </section>
 
-    <img class="illustration d-none d-lg-block position-absolute top-50 end-0 me-5 translate-middle-y"
-      src="assets/img/glass.svg" alt="Vacansee glass panes" onerror="this.style.visibility='hidden'">
-
+    <aside class="col d-none d-md-flex align-items-center justify-content-center">
+      <img class="illustration" src="assets/img/glass.svg" alt="Vacansee glass panes" onerror="this.style.visibility='hidden'">
+    </aside>
   </div>
 
   <?php include "shared/layout/scripts.php"; ?>
