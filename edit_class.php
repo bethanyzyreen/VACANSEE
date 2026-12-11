@@ -2,6 +2,7 @@
 session_start();
 include "shared/data/rooms.php";
 include "shared/auth/user.php";
+include "shared/layout/sidebar.php";
 
 $escape = static fn($value) => htmlspecialchars((string)$value, ENT_QUOTES, 'UTF-8');
 $classes = $_SESSION['class_schedule'] ?? [];
@@ -60,24 +61,10 @@ $title = 'Edit a Class';
 include "shared/layout/head.php";
 ?>
 <style>
-.edit-shell{display:flex;width:100%;height:100vh;min-height:720px;margin:0;background:#f5f4f4;overflow:hidden}
-.edit-sidebar{width:288px;height:100vh;flex:0 0 288px;box-sizing:border-box;padding:16px 24px;background:var(--brand-gradient);color:#fff;display:flex;flex-direction:column;gap:4px;overflow-y:auto}
-.edit-brand{display:flex;align-items:center;gap:8px;padding:8px;margin:0 0 4px;font-size:24px;font-weight:700;color:#fff}
-.edit-brand img{width:30px;height:30px;filter:brightness(0) invert(1)}
-.president-card{min-height:64px;box-sizing:border-box;display:flex;align-items:center;gap:12px;padding:8px 16px;margin:0 0 8px;border-radius:8px;background:rgba(255,255,255,.17)}
-.president-avatar{width:48px;height:48px;flex:0 0 48px;border-radius:50%;background:#f6e6e7;color:var(--brand);display:flex;align-items:center;justify-content:center}
-.president-name{font-size:15px;font-weight:600;line-height:1.4}.president-role{font-size:13px;line-height:1.4}
-.president-card .chevron{margin-left:auto}
-.edit-nav{display:flex;flex-direction:column;gap:4px}
-.edit-nav a{display:flex;align-items:center;gap:12px;min-height:0;padding:8px 16px;border-radius:8px;color:#fff;text-decoration:none}
-.edit-nav a.active{min-height:0;background:rgba(255,255,255,.17)}
-.edit-nav a>i,.edit-nav a>svg{flex:0 0 24px}.edit-nav strong{display:block;font-size:15px;font-weight:600;line-height:1.45}.edit-nav small{display:block;font-size:13px;line-height:1.4}
-.edit-sidebar-art{width:auto;max-width:100%;max-height:110px;object-fit:contain;align-self:center;margin:auto auto 12px}
-.edit-logout{min-height:38px;display:flex;align-items:center;justify-content:center;gap:8px;padding:8px 16px;border:1px solid #fff;border-radius:8px;color:#fff;text-decoration:none;font-size:15px;font-weight:600}
-.edit-main{flex:1;min-width:0;min-height:0;box-sizing:border-box;padding:48px 48px 0;display:flex;flex-direction:column;gap:24px;overflow-y:auto;overscroll-behavior:contain}
+.edit-main{flex:1;min-width:0;min-height:0;height:100vh;box-sizing:border-box;padding-bottom:0;display:flex;flex-direction:column;gap:20px;overflow:hidden}
 .edit-main::after{content:"";display:block;width:100%;height:40px;flex:0 0 40px}
 .edit-back{display:inline-flex;align-items:center;gap:9px;color:var(--brand);text-decoration:none;font-size:17px;font-weight:500}
-.edit-heading{margin:2px 0 0}.edit-heading h1{margin:0;color:var(--brand);font-size:36px;line-height:1.3;font-weight:700}.edit-heading p{margin:2px 0 0;color:#28191a;font-size:17px}
+.edit-heading{margin:0}.edit-heading h1{margin:0;color:var(--brand);font-size:1.75rem;line-height:1.3;font-weight:700}.edit-heading p{margin:2px 0 0;color:#28191a;font-size:15px}
 .edit-alert{padding:9px 14px;border-radius:10px;margin:0;font-size:14px}
 .edit-columns{flex:1;min-height:0;margin-bottom:0;padding-bottom:0;display:grid;grid-template-columns:minmax(0,1.8fr) minmax(340px,1fr);gap:20px}
 .edit-form,.room-schedule{min-width:0;height:100%;box-sizing:border-box;border:1px solid #dec3c5;border-radius:14px;background:#fff}
@@ -101,26 +88,15 @@ include "shared/layout/head.php";
 .conflict-panel{margin-top:16px;padding:16px 20px 17px;border-radius:12px;background:#fbf1f2;color:#28191a;font-size:16px;line-height:1.55}
 .conflict-panel b{display:flex;align-items:center;gap:8px;margin-bottom:8px;color:var(--brand);font-size:16px;line-height:1.35}
 .conflict-panel p{margin:0}
-@media(max-width:1100px){.edit-main{padding:40px 24px 0}.edit-columns{grid-template-columns:minmax(0,1.5fr) minmax(300px,1fr)}.edit-form{padding:22px}}
-@media(max-width:850px){.edit-shell{height:auto;min-height:100vh;margin:0;overflow:visible}.edit-sidebar{display:none}.edit-main{overflow:visible;padding:24px 18px 0}.edit-columns{grid-template-columns:1fr;gap:24px;margin-bottom:0;padding-bottom:0}.edit-form,.room-schedule{height:auto}.edit-form{min-height:650px}.room-schedule{min-height:520px}}
+@media(max-width:1100px){.edit-columns{grid-template-columns:minmax(0,1.5fr) minmax(300px,1fr)}.edit-form{padding:22px}}
+@media(max-height:850px) and (min-width:851px){.edit-main{gap:16px}.edit-main::after{height:24px;flex-basis:24px}.edit-form{padding:18px 22px 16px;gap:12px}.form-section{gap:8px}.field-grid{gap:8px 14px}.edit-field{font-size:14px;gap:4px}.edit-field input,.edit-field select{height:44px;font-size:15px}.form-footer{padding-top:10px}.form-footer a,.form-footer button{height:44px;font-size:15px}.room-schedule{padding:18px}.schedule-line{min-height:44px;font-size:14px}.schedule-line strong{font-size:14px}.conflict-panel{margin-top:12px;padding:12px 16px;font-size:14px}.conflict-panel b{font-size:15px}}
+@media(max-width:850px){.edit-main{height:auto;min-height:100vh;overflow:visible}.edit-columns{grid-template-columns:1fr;gap:24px;margin-bottom:0;padding-bottom:0}.edit-form,.room-schedule{height:auto}.edit-form{min-height:650px}.room-schedule{min-height:520px}}
 @media(max-width:520px){.edit-heading h1{font-size:31px}.edit-form{padding:20px 16px;gap:20px}.field-grid{grid-template-columns:1fr}.field-grid .span-all{grid-column:auto}.form-footer a,.form-footer button{flex:1;padding:0 12px}.room-schedule{padding:20px}}
 </style>
 <body class="page-bg">
-  <div class="edit-shell">
-    <aside class="edit-sidebar">
-      <div class="edit-brand"><img src="assets/img/logo%20without%20bg.svg" alt="">Vacansee</div>
-      <div class="president-card"><div class="president-avatar"><i data-lucide="user-round" width="25" height="25"></i></div><div><div class="president-name">Maria Santos</div><div class="president-role">Class President</div></div><i class="chevron" data-lucide="chevron-down" width="18" height="18"></i></div>
-      <nav class="edit-nav" aria-label="Main navigation">
-        <a href="rooms.php"><i data-lucide="building-2" width="24" height="24"></i><span><strong>Rooms</strong><small>View only</small></span></a>
-        <a href="add_schedule.php" class="active"><i data-lucide="upload" width="24" height="24"></i><span><strong>Add / Edit Schedule</strong><small>Section schedule</small></span></a>
-        <a href="report_cancellation.php"><i data-lucide="calendar-x" width="24" height="24"></i><span><strong>Cancellation Reports</strong><small>To confirm</small></span></a>
-        <a href="notifications.php"><i data-lucide="bell" width="24" height="24"></i><span><strong>Notifications</strong></span></a>
-      </nav>
-      <img src="assets/img/no_bg.png" alt="" class="edit-sidebar-art">
-      <a href="logout.php" class="edit-logout"><i data-lucide="log-out" width="20" height="20"></i>Log out</a>
-    </aside>
-
-    <main class="edit-main">
+  <div class="d-flex flex-column flex-lg-row min-vh-100">
+    <?php render_sidebar($buildings, $rooms, '', $user, '', 'schedule'); ?>
+    <main class="edit-main flex-grow-1 px-4 px-lg-5 pt-2 pt-lg-5">
       <a href="add_schedule.php" class="edit-back"><i data-lucide="arrow-left" width="20" height="20"></i>Back to Add / Edit Schedule</a>
       <header class="edit-heading"><h1>Edit a Class</h1><p>Class president only · <?php echo $escape($current['section'] ?: 'BSIT 3-1') ?></p></header>
       <?php if ($saved) { ?><div class="alert alert-success edit-alert" role="status">Class changes saved.</div><?php } ?>
@@ -162,7 +138,7 @@ include "shared/layout/head.php";
               <div class="schedule-line"><span><?php echo $escape($slot['label']) ?></span><strong><?php echo $escape($slotText) ?></strong></div>
             <?php } ?>
           </div>
-          <div class="conflict-panel"><b><i data-lucide="triangle-alert" width="20" height="20"></i>Conflict check</b><p><?php echo $error !== '' ? $escape($error) : 'Sample warning: ' . $escape($current['start'] ?? '7:30 AM') . ' already has a class in this room.' ?></p></div>
+          <div class="conflict-panel"><b><i data-lucide="triangle-alert" width="20" height="20"></i>Conflict check</b><p><?php echo $error !== '' ? $escape($error) : 'Sample warning: 7:30 – 9:00 AM already has a class in this room.' ?></p></div>
         </aside>
       </div>
     </main>
