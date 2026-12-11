@@ -1,0 +1,3 @@
+*.php linguist-language=PHP
+*.css linguist-language=CSS linguist-detectable=true
+.DS_Store linguist-vendored
