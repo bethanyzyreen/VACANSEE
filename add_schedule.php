@@ -84,10 +84,31 @@ $addCount = count($rows) - $conflictCount;
 $title = $review ? "Review Upload" : "Add / Edit Schedule";
 include "shared/layout/head.php";
 ?>
+<style>
+.review-page{box-sizing:border-box;display:flex;flex-direction:column;gap:18px;min-width:0;overflow:hidden;padding:32px!important}
+.prototype-back{display:inline-flex;align-items:center;gap:8px;font-size:17px;font-weight:600;text-decoration:none;color:var(--brand)}
+.prototype-heading{display:flex;align-items:center;gap:16px}
+.prototype-heading-icon{flex:none;width:56px;height:56px;border-radius:16px;background:var(--brand-gradient);color:#fff;display:flex;align-items:center;justify-content:center}
+.prototype-heading h1{margin:0;font-size:36px;line-height:1.3;color:var(--brand)}
+.prototype-heading>div:last-child>div{font-size:17px;color:var(--text-muted-brand)}
+.review-list{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px}
+.review-row{flex:1;min-height:66px;display:grid;grid-template-columns:1.2fr .9fr 1.4fr .8fr 1.2fr;align-items:center;gap:16px;padding:0 22px;background:#fff;border:1px solid #d9c3c5;border-radius:14px;font-size:17px}
+.review-labels{flex:none;min-height:32px;padding:0 23px;border:0;background:transparent;font-size:15px;font-weight:600;color:#463436}
+.review-conflict{background:#fbf1f2;border-color:#e5bec1}
+.check-ready,.check-conflict{display:inline-flex;align-items:center;gap:6px;font-weight:600}
+.check-ready{color:#14612f}.check-conflict{color:#8c1515}
+.review-actions{display:flex;justify-content:flex-end;gap:12px}
+.review-actions form{margin:0}
+.btn-prototype{min-height:50px;display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:12px 22px;border-radius:10px;font:600 17px Poppins,sans-serif;white-space:nowrap;cursor:pointer}
+.btn-prototype-outline{color:var(--brand);background:#fff;border:1px solid var(--brand)}
+.btn-prototype-primary{color:#fff;background:var(--brand-gradient);border:1px solid var(--brand)}
+@media(max-width:1000px){.review-page{overflow:visible}.review-row{grid-template-columns:1.2fr .9fr 1.4fr .8fr 1.2fr;font-size:14px;padding:0 12px;gap:8px}.prototype-heading h1{font-size:30px}}
+@media(max-width:650px){.review-row{grid-template-columns:1fr 1fr;min-height:auto;padding:14px}.review-labels{display:none}.review-row>div:nth-child(3)::before{content:'Subject: ';font-weight:600}.review-row>div:nth-child(4)::before{content:'Room: ';font-weight:600}.review-actions{flex-direction:column}.review-actions form,.btn-prototype{width:100%}}
+</style>
 <body class="page-bg">
   <div class="d-flex flex-column flex-lg-row min-vh-100">
     <?php render_sidebar($buildings, $rooms, '', $user, '', 'schedule'); ?>
-    <main class="flex-grow-1 px-4 px-lg-5 pt-2 pb-4 pt-lg-5 pb-lg-5">
+    <main class="flex-grow-1 px-4 px-lg-5 pt-2 pb-4 pt-lg-5 pb-lg-5 <?php echo $review ? 'review-page' : '' ?>">
       <?php if (!$review) { ?>
       <div class="d-flex flex-wrap align-items-center gap-3 mb-4">
         <div class="bg-brand-solid text-white rounded-4 d-flex align-items-center justify-content-center icon-lg flex-shrink-0"><i data-lucide="calendar-plus" width="26" height="26"></i></div>
@@ -95,8 +116,8 @@ include "shared/layout/head.php";
         <a href="edit_class.php" class="btn btn-withdraw fw-semibold px-4 d-inline-flex align-items-center">Edit a class</a>
       </div>
       <?php } else { ?>
-      <a href="add_schedule.php" class="small text-decoration-none text-brand d-inline-flex align-items-center gap-2 mb-3"><i data-lucide="arrow-left" width="17" height="17"></i>Back to Add / Edit Schedule</a>
-      <div class="d-flex align-items-center gap-3 mb-4"><div class="bg-brand-soft text-brand rounded-4 d-flex align-items-center justify-content-center icon-lg"><i data-lucide="file-check-2" width="25" height="25"></i></div><div><h1 class="page-title fw-bold text-brand mb-0">Review Upload</h1><div class="text-muted-brand">Check the schedule details before adding them</div></div></div>
+      <a href="add_schedule.php?change=1" class="prototype-back"><i data-lucide="arrow-left" width="20" height="20"></i>Choose another file</a>
+      <div class="prototype-heading"><div class="prototype-heading-icon"><i data-lucide="file-text" width="30" height="30"></i></div><div><h1>Review Schedule</h1><div><?php echo $escape($section) ?> · <?php echo $escape($reviewData['filename'] ?: 'Schedule file') ?> · <?php echo $addCount ?> classes ready<?php if ($conflictCount) { ?>, <?php echo $conflictCount ?> with conflict<?php } ?></div></div></div>
       <?php } ?>
       <?php if ($error !== '') { ?><div class="alert alert-danger" role="alert"><?php echo $escape($error) ?></div><?php } ?>
       <?php if (!$review) { ?>
@@ -113,13 +134,11 @@ include "shared/layout/head.php";
         <div class="d-flex justify-content-end mt-4"><button class="btn btn-brand text-white fw-semibold px-4" type="submit">Review schedule <i data-lucide="arrow-right" width="17" height="17" class="ms-1"></i></button></div>
       </form>
       <?php } else { ?>
-      <div class="bg-white border rounded-4 p-4">
-        <div class="d-flex flex-wrap justify-content-between gap-2 mb-3"><div><h2 class="h5 fw-bold mb-1">Schedule for <?php echo $escape($section) ?></h2><div class="text-muted-brand"><?php echo $escape($semester) ?> · <?php echo $escape($reviewData['filename'] ?? '') ?></div></div><span class="badge rounded-pill bg-brand-soft text-brand align-self-start"><?php echo count($rows) ?> classes · <?php echo $conflictCount ?> conflict<?php echo $conflictCount === 1 ? '' : 's' ?></span></div>
-        <div class="table-responsive"><table class="table align-middle"><thead><tr><th>Time</th><th>Day</th><th>Subject</th><th>Room</th><th>Check</th></tr></thead><tbody>
-          <?php foreach ($rows as $row) { ?><tr><td><?php echo $escape($row['start']) ?> – <?php echo $escape($row['end']) ?></td><td><?php echo $escape($row['day']) ?></td><td><?php echo $escape($row['subject']) ?></td><td><?php echo $escape($row['room']) ?></td><td><?php if (!empty($row['conflict'])) { ?><span class="badge text-bg-warning">Needs attention</span><div class="small text-muted mt-1"><?php echo $escape($row['reason'] ?? 'Conflict detected') ?></div><?php } else { ?><span class="text-success fw-semibold">Ready</span><?php } ?></td></tr><?php } ?>
-        </tbody></table></div>
-        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 pt-2"><a href="add_schedule.php?change=1" class="btn btn-outline-brand px-4" onclick="document.getElementById('cancel-review').submit(); return false;">Choose another file</a><form id="cancel-review" method="post" action="add_schedule.php?clear=1"><input type="hidden" name="action" value="cancel"></form><form method="post"><input type="hidden" name="action" value="confirm"><button class="btn btn-brand text-white fw-semibold px-4" type="submit">Add <?php echo $addCount ?> classes to schedule</button></form></div>
+      <div class="review-list">
+        <div class="review-row review-labels"><div>Time</div><div>Day</div><div>Subject</div><div>Room</div><div>Check</div></div>
+        <?php foreach ($rows as $row) { ?><div class="review-row <?php echo !empty($row['conflict']) ? 'review-conflict' : '' ?>"><div><strong><?php echo $escape($row['start']) ?> – <?php echo $escape($row['end']) ?></strong></div><div><?php echo $escape($row['day']) ?></div><div><?php echo $escape($row['subject']) ?></div><div><?php echo $escape($row['room']) ?></div><div><?php if (!empty($row['conflict'])) { ?><span class="check-conflict"><i data-lucide="triangle-alert" width="20" height="20"></i><?php echo $escape($row['reason'] ?? 'Room already taken') ?></span><?php } else { ?><span class="check-ready"><i data-lucide="circle-check" width="20" height="20"></i>Ready</span><?php } ?></div></div><?php } ?>
       </div>
+      <div class="review-actions"><form method="post"><input type="hidden" name="action" value="cancel"><button class="btn-prototype btn-prototype-outline" type="submit"><i data-lucide="x" width="20" height="20"></i>Cancel</button></form><form method="post"><input type="hidden" name="action" value="confirm"><button class="btn-prototype btn-prototype-primary" type="submit"><i data-lucide="check" width="20" height="20"></i>Add <?php echo $addCount ?> classes to schedule</button></form></div>
       <?php } ?>
     </main>
   </div>
