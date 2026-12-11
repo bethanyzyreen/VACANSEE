@@ -221,6 +221,7 @@ textarea.form-control {
 .room-card {
   background: var(--status-bg);
   border-color: var(--status-border);
+  box-shadow: 0 4px 14px rgba(36, 24, 25, 0.08);
 }
 
 .status-soft {
@@ -327,7 +328,7 @@ textarea.form-control {
 .confirmed-art {
   height: 140px;
   width: auto;
-  margin-bottom: 12px;
+  margin-bottom: 20px;
   transform: translateX(18px);
 }
 
@@ -335,4 +336,19 @@ textarea.form-control {
   height: 44px;
   border-radius: 10px;
   font-size: 0.95rem;
+}
+
+.drop-zone {
+  border: 1px dashed var(--brand);
+  background: #fbf1f1;
+  cursor: pointer;
+  min-height: 320px;
+  transition:
+    background 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.drop-zone:hover,
+.drop-zone.drag-over {
+  background: var(--brand-soft);
 }

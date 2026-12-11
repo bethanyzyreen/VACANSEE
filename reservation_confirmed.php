@@ -24,7 +24,7 @@ include "shared/layout/head.php";
       <i data-lucide="circle-check-big" width="24" height="24"></i>
     </div>
 
-    <h1 class="fs-3 fw-bold text-brand mb-2">Reservation confirmed!</h1>
+    <h1 class="fs-3 fw-bold text-brand mb-3">Reservation confirmed!</h1>
 
     <p class="text-muted-brand mb-3 mx-auto" style="max-width: 450px; line-height: 1.55;">
       No conflict found. <?php echo htmlspecialchars($room . ', ' . $date . ', ' . $time_range) ?> was approved automatically.

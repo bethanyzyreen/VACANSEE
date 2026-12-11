@@ -77,7 +77,7 @@ include "shared/layout/head.php";
   <div class="d-flex flex-column flex-lg-row min-vh-100">
     <?php render_sidebar($buildings, $rooms, '', $user, '', 'schedule'); ?>
 
-    <main class="flex-grow-1 px-4 px-lg-5 pt-2 pb-4 pt-lg-5 pb-lg-5">
+      <main class="flex-grow-1 d-flex flex-column px-4 px-lg-5 pt-2 pb-4 pt-lg-5 pb-lg-5">
       <div class="d-flex flex-wrap align-items-center gap-3 mb-4">
         <div class="bg-brand-solid text-white rounded-4 d-flex align-items-center justify-content-center icon-lg flex-shrink-0">
           <i data-lucide="calendar-plus" width="26" height="26"></i>
@@ -103,7 +103,7 @@ include "shared/layout/head.php";
         </div>
       <?php } ?>
 
-      <form method="post" enctype="multipart/form-data" class="reservation-card bg-white p-4">
+      <form method="post" enctype="multipart/form-data" class="reservation-card bg-white p-4 flex-grow-1 d-flex flex-column">
         <div class="row g-3 mb-3">
           <div class="col-12 col-md-6">
             <label class="form-label fw-semibold">Section</label>
@@ -126,7 +126,7 @@ include "shared/layout/head.php";
         </div>
 
         <label id="drop-zone" for="schedule-file"
-          class="drop-zone d-flex flex-column align-items-center justify-content-center text-center rounded-4 w-100 p-4">
+          class="drop-zone d-flex flex-column align-items-center justify-content-center text-center rounded-4 w-100 p-4 flex-grow-1">
           <i data-lucide="upload" width="44" height="44" class="mb-3"></i>
           <div class="fw-bold fs-5 mb-2">Drag your schedule file here</div>
           <div class="mb-3">Excel or CSV with: Subject, Day, Start time, End time, Room</div>

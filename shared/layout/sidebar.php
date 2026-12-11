@@ -2,7 +2,7 @@
 function render_sidebar(array $buildings, array $rooms, string $building, array $user, string $query = '', string $active = '')
 {
 ?>
-<div class="d-lg-none px-3 py-2">
+<div class="d-lg-none sticky-top page-bg px-3 py-2">
   <button type="button" class="btn btn-brand text-white px-0" style="width: 48px" data-bs-toggle="offcanvas" data-bs-target="#sidebar" aria-controls="sidebar" aria-label="Toggle navigation menu">
     <i data-lucide="menu" width="24" height="24"></i>
   </button>
