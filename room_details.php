@@ -37,10 +37,10 @@ include "shared/layout/head.php";
 ?>
 
 <body class="page-bg">
-  <div class="d-flex min-vh-100">
+  <div class="d-flex flex-column flex-lg-row min-vh-100">
     <?php render_sidebar($buildings, $rooms, $building, $user); ?>
 
-    <main class="flex-grow-1 px-4 px-lg-5 py-4 py-lg-5">
+    <main class="flex-grow-1 px-4 px-lg-5 pt-2 pb-4 pt-lg-5 pb-lg-5">
       <a href="rooms.php?building=<?php echo urlencode($building) ?>&floor=<?php echo $floor ?>"
         class="d-inline-flex align-items-center gap-2 text-decoration-none fw-semibold small mb-3">
         <i data-lucide="arrow-left" width="16" height="16"></i>Back to <?php echo htmlspecialchars($building_name) ?>

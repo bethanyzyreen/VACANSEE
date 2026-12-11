@@ -2,7 +2,13 @@
 function render_sidebar(array $buildings, array $rooms, string $building, array $user, string $query = '', string $active = '')
 {
 ?>
-<aside class="sidebar flex-shrink-0 d-flex flex-column text-white px-4 py-3">
+<div class="d-lg-none px-3 py-2">
+  <button type="button" class="btn btn-brand text-white px-0" style="width: 48px" data-bs-toggle="offcanvas" data-bs-target="#sidebar" aria-controls="sidebar" aria-label="Toggle navigation menu">
+    <i data-lucide="menu" width="24" height="24"></i>
+  </button>
+</div>
+<aside id="sidebar" class="sidebar offcanvas-lg offcanvas-start sticky-lg-top flex-shrink-0 d-flex flex-column text-white px-4 py-3" tabindex="-1">
+  <button type="button" class="btn-close btn-close-white d-lg-none position-absolute top-0 end-0 m-3" data-bs-dismiss="offcanvas" data-bs-target="#sidebar" aria-label="Close menu"></button>
   <div class="d-flex align-items-center gap-2 fw-bold fs-4 p-2 mb-1">
     <img src="assets/img/logo%20without%20bg.svg" alt="Vacansee logo" width="30" height="30">Vacansee
   </div>

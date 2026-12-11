@@ -51,7 +51,7 @@ include "shared/layout/head.php";
 ?>
 
 <body class="page-bg">
-  <div class="d-flex min-vh-100">
+  <div class="d-flex flex-column flex-lg-row min-vh-100">
     <?php render_sidebar($buildings, $rooms, $building, $user); ?>
 
     <main class="flex-grow-1 d-flex flex-column justify-content-center px-4 px-lg-5 py-4">

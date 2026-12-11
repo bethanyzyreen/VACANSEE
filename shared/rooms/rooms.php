@@ -48,15 +48,15 @@ include "shared/layout/head.php";
 ?>
 
 <body class="page-bg">
-  <div class="d-flex min-vh-100">
+  <div class="d-flex flex-column flex-lg-row min-vh-100">
     <?php render_sidebar($buildings, $rooms, $building, $user, $keep); ?>
 
-    <main class="flex-grow-1 px-4 py-5">
+    <main class="flex-grow-1 px-4 pt-2 pb-5 pt-lg-5">
       <div class="d-flex flex-wrap align-items-center gap-3 mb-3">
         <div class="bg-brand-solid text-white rounded-4 d-flex align-items-center justify-content-center icon-lg">
           <i data-lucide="<?php echo $buildings[$building]['icon'] ?>" width="26" height="26"></i>
         </div>
-        <div class="me-auto">
+        <div class="me-auto" style="flex: 1 1 10rem; min-width: 0">
           <h1 class="page-title fw-bold text-brand mb-0"><?php echo htmlspecialchars($buildings[$building]['name']) ?></h1>
           <div class="text-muted-brand"><?php echo $ordinals[$floor] ?> Floor - Click a room to see its schedule</div>
         </div>

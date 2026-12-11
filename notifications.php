@@ -17,10 +17,10 @@ include "shared/layout/head.php";
 ?>
 
 <body class="page-bg">
-  <div class="d-flex min-vh-100">
+  <div class="d-flex flex-column flex-lg-row min-vh-100">
     <?php render_sidebar($buildings, $rooms, '', $user, '', 'notifications'); ?>
 
-    <main class="flex-grow-1 px-4 px-lg-5 py-4 py-lg-5">
+    <main class="flex-grow-1 px-4 px-lg-5 pt-2 pb-4 pt-lg-5 pb-lg-5">    
       <div class="d-flex align-items-center gap-3 mb-4">
         <div class="bg-brand-solid text-white rounded-4 d-flex align-items-center justify-content-center icon-lg flex-shrink-0">
           <i data-lucide="bell" width="26" height="26"></i>

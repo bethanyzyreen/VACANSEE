@@ -121,10 +121,9 @@ textarea.form-control {
 
 /* sidebar */
 .sidebar {
+  --bs-offcanvas-width: 288px;
   width: 288px;
   height: 100vh;
-  position: sticky;
-  top: 0;
   overflow-y: auto;
   background: var(--brand-gradient);
 }
