@@ -87,13 +87,8 @@ include "shared/layout/head.php";
 <body class="page-bg">
   <div class="d-flex flex-column flex-lg-row min-vh-100">
     <?php render_sidebar($buildings, $rooms, '', $user, '', 'schedule'); ?>
-<<<<<<< HEAD
-
-      <main class="flex-grow-1 d-flex flex-column px-4 px-lg-5 pt-2 pb-4 pt-lg-5 pb-lg-5">
-=======
-    <main class="flex-grow-1 px-4 px-lg-5 pt-2 pb-4 pt-lg-5 pb-lg-5">
+    <main class="flex-grow-1 d-flex flex-column px-4 px-lg-5 pt-2 pb-4 pt-lg-5 pb-lg-5">
       <?php if (!$review) { ?>
->>>>>>> dd5873dabe4877227943ed09221189c6f8d4231b
       <div class="d-flex flex-wrap align-items-center gap-3 mb-4">
         <div class="bg-brand-solid text-white rounded-4 d-flex align-items-center justify-content-center icon-lg flex-shrink-0"><i data-lucide="calendar-plus" width="26" height="26"></i></div>
         <div class="me-auto"><h1 class="page-title fw-bold text-brand mb-0">Add / Edit Schedule</h1><div class="text-muted-brand">Only the class president can add or edit the section schedule</div></div>
@@ -103,43 +98,17 @@ include "shared/layout/head.php";
       <a href="add_schedule.php" class="small text-decoration-none text-brand d-inline-flex align-items-center gap-2 mb-3"><i data-lucide="arrow-left" width="17" height="17"></i>Back to Add / Edit Schedule</a>
       <div class="d-flex align-items-center gap-3 mb-4"><div class="bg-brand-soft text-brand rounded-4 d-flex align-items-center justify-content-center icon-lg"><i data-lucide="file-check-2" width="25" height="25"></i></div><div><h1 class="page-title fw-bold text-brand mb-0">Review Upload</h1><div class="text-muted-brand">Check the schedule details before adding them</div></div></div>
       <?php } ?>
-<<<<<<< HEAD
-
-      <?php if ($notice != "") { ?>
-        <div class="alert alert-success d-flex align-items-center gap-2 py-2 mb-3" role="alert">
-          <i data-lucide="circle-check-big" width="20" height="20"></i>
-          <div><?php echo htmlspecialchars($notice) ?></div>
-        </div>
-      <?php } ?>
-
-      <form method="post" enctype="multipart/form-data" class="reservation-card bg-white p-4 flex-grow-1 d-flex flex-column">
-=======
       <?php if ($error !== '') { ?><div class="alert alert-danger" role="alert"><?php echo $escape($error) ?></div><?php } ?>
       <?php if (!$review) { ?>
-      <form method="post" enctype="multipart/form-data" class="reservation-card bg-white p-4">
->>>>>>> dd5873dabe4877227943ed09221189c6f8d4231b
+      <form method="post" enctype="multipart/form-data" class="reservation-card bg-white p-4 flex-grow-1 d-flex flex-column">
         <div class="row g-3 mb-3">
           <div class="col-12 col-md-6"><label class="form-label fw-semibold" for="section">Section</label><input id="section" type="text" name="section" class="form-control" value="<?php echo $escape($section) ?>" placeholder="e.g. BSIT 3-1" required></div>
           <div class="col-12 col-md-6"><label class="form-label fw-semibold" for="semester">Semester</label><input id="semester" type="text" name="semester" class="form-control" value="<?php echo $escape($semester) ?>" placeholder="e.g. 1st Semester" required></div>
         </div>
-<<<<<<< HEAD
-
-        <label id="drop-zone" for="schedule-file"
-          class="drop-zone d-flex flex-column align-items-center justify-content-center text-center rounded-4 w-100 p-4 flex-grow-1">
-          <i data-lucide="upload" width="44" height="44" class="mb-3"></i>
-          <div class="fw-bold fs-5 mb-2">Drag your schedule file here</div>
-          <div class="mb-3">Excel or CSV with: Subject, Day, Start time, End time, Room</div>
-          <span class="btn btn-brand text-white fw-semibold d-inline-flex align-items-center gap-2 px-4">
-            <i data-lucide="file-text" width="18" height="18"></i>Choose file
-          </span>
-          <div id="file-name" class="mt-3 fw-semibold text-brand"></div>
-          <input type="file" id="schedule-file" name="schedule_file" accept=".csv,.xlsx,.xls" class="d-none">
-=======
-        <label id="drop-zone" for="schedule-file" class="drop-zone d-flex flex-column align-items-center justify-content-center text-center rounded-4 w-100 p-4">
+        <label id="drop-zone" for="schedule-file" class="drop-zone d-flex flex-column align-items-center justify-content-center text-center rounded-4 w-100 p-4 flex-grow-1">
           <i data-lucide="upload" width="44" height="44" class="mb-3"></i><div class="fw-bold fs-5 mb-2">Drag your schedule file here</div><div class="mb-3">CSV with: Subject, Day, Start time, End time, Room</div>
           <span class="btn btn-brand text-white fw-semibold d-inline-flex align-items-center gap-2 px-4"><i data-lucide="file-text" width="18" height="18"></i>Choose file</span>
           <div id="file-name" class="mt-3 fw-semibold text-brand"></div><input type="file" id="schedule-file" name="schedule_file" accept=".csv" class="d-none" required>
->>>>>>> dd5873dabe4877227943ed09221189c6f8d4231b
         </label>
         <div class="d-flex justify-content-end mt-4"><button class="btn btn-brand text-white fw-semibold px-4" type="submit">Review schedule <i data-lucide="arrow-right" width="17" height="17" class="ms-1"></i></button></div>
       </form>

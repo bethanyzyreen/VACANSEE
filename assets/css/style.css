@@ -153,6 +153,7 @@ textarea.form-control {
   width: 288px;
   height: 100vh;
   height: 100dvh;
+  overflow-x: hidden;
   overflow-y: auto;
   background: var(--brand-gradient);
 }
