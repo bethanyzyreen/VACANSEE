@@ -5,7 +5,6 @@ include "shared/layout/head.php";
 ?>
 
 <body>
-<body>
   <div class="page position-relative overflow-hidden min-vh-100 d-flex flex-column">
         <header class="d-flex align-items-center gap-2 text-white fw-bold fs-3 p-4 p-lg-5">
       <img src="assets/img/logo%20without%20bg.svg" alt="Vacansee logo" width="30" height="30">Vacansee
