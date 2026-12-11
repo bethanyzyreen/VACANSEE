@@ -5,7 +5,7 @@ include "shared/layout/head.php";
 ?>
 
 <body>
-  <div class="page row g-0 min-vh-100 overflow-hidden">
+  <div class="page row g-0 overflow-hidden">
     <section class="col-12 col-md-8 col-xl-7 position-relative d-flex flex-column">
       <span class="auth-bg auth-bg-side d-none d-md-block"></span>
 
@@ -98,7 +98,7 @@ include "shared/layout/head.php";
       </main>
     </section>
 
-    <aside class="col d-none d-md-flex align-items-center justify-content-center">
+    <aside class="col min-vh-100 d-none d-md-flex align-items-center justify-content-center">
       <img class="illustration" src="assets/img/glass.svg" alt="Vacansee glass panes" onerror="this.style.visibility='hidden'">
     </aside>
   </div>
