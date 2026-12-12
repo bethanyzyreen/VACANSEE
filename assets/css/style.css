@@ -357,6 +357,71 @@ textarea.form-control {
   flex: 1;
 }
 
+.room-schedule-list {
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.room-schedule-heading,
+.room-schedule-row {
+  display: grid;
+  grid-template-columns: 210px minmax(0, 1fr) 200px 220px;
+  align-items: center;
+  gap: 16px;
+}
+
+.room-schedule-heading {
+  padding: 0 23px;
+  color: var(--text-muted-brand);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.room-schedule-row {
+  min-height: 68px;
+  flex: 1;
+  padding: 12px 22px;
+  border: 1px solid #d9c3c5;
+  border-radius: 14px;
+  background: #fff;
+  font-size: 1rem;
+}
+
+.room-schedule-time {
+  white-space: nowrap;
+}
+
+.room-schedule-label {
+  color: var(--text-muted-brand);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+@media (max-width: 991.98px) {
+  .room-schedule-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: 12px 20px;
+    padding: 16px;
+  }
+
+  .room-schedule-row > div {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+}
+
+@media (max-width: 575.98px) {
+  .room-schedule-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 .status-soft {
   background: var(--status-soft);
   color: var(--status-text);
