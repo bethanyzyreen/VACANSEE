@@ -1,6 +1,14 @@
 <?php
 function render_sidebar(array $buildings, array $rooms, string $building, array $user, string $query = '', string $active = '')
 {
+  $current_page = basename(parse_url($_SERVER['PHP_SELF'] ?? '', PHP_URL_PATH) ?: '');
+  $rooms_list_page = $current_page === 'rooms.php';
+  $selected_building = $rooms_list_page && isset($_GET['building']) && isset($buildings[$_GET['building']])
+    ? $_GET['building']
+    : null;
+  $building_context_active = in_array($current_page, ['reservation_form.php', 'report_cancellation.php'], true)
+    && isset($buildings[$building]);
+  $rooms_active = ($rooms_list_page && $selected_building === null) || $current_page === 'room_details.php';
 ?>
 <div class="d-lg-none sticky-top page-bg px-3 py-2">
   <button type="button" class="btn btn-brand text-white px-0" style="width: 48px" data-bs-toggle="offcanvas" data-bs-target="#sidebar" aria-controls="sidebar" aria-label="Toggle navigation menu">
@@ -24,7 +32,7 @@ function render_sidebar(array $buildings, array $rooms, string $building, array 
   </div>
 
   <nav class="d-flex flex-column gap-2">
-    <a href="rooms.php" class="d-flex align-items-center gap-3 text-white text-decoration-none rounded-3 px-3 py-2 <?php if ($active == 'rooms') { echo 'bg-white bg-opacity-10'; } ?>">
+    <a href="rooms.php" class="d-flex align-items-center gap-3 text-white text-decoration-none rounded-3 px-3 py-2 <?php if ($rooms_active) { echo 'bg-white bg-opacity-10'; } ?>">
       <i data-lucide="building-2" width="22" height="22"></i>
       <span><span class="d-block fw-semibold">Rooms</span><span class="small opacity-75">View only</span></span>
     </a>
@@ -37,7 +45,7 @@ function render_sidebar(array $buildings, array $rooms, string $building, array 
       }
     ?>
       <a href="rooms.php?building=<?php echo $key ?><?php if ($query != '') { echo '&' . $query; } ?>"
-        class="d-flex align-items-center gap-3 text-white text-decoration-none rounded-3 px-3 py-2 <?php if ($active != 'rooms' && $key == $building) { echo 'bg-white bg-opacity-10'; } ?>">
+        class="d-flex align-items-center gap-3 text-white text-decoration-none rounded-3 px-3 py-2 <?php if ($selected_building === $key || ($building_context_active && $key === $building)) { echo 'bg-white bg-opacity-10'; } ?>">
         <i data-lucide="<?php echo $b['icon'] ?>" width="22" height="22"></i>
         <div>
           <div class="fw-semibold"><?php echo htmlspecialchars($b['name']) ?></div>
