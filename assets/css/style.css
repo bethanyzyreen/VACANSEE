@@ -217,6 +217,95 @@ textarea.form-control {
   --status-pill-border: #a9cfb7;
 }
 
+/* Cancellation report queue */
+.cancellation-report-list {
+  min-width: 0;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.cancellation-report-heading,
+.cancellation-report-row {
+  display: grid;
+  grid-template-columns: 130px 90px 150px minmax(0, 1fr) 260px;
+  align-items: center;
+  gap: 16px;
+}
+
+.cancellation-report-heading {
+  padding: 0 23px;
+  color: var(--text-muted-brand);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.cancellation-report-row {
+  min-height: 70px;
+  padding: 10px 22px;
+  border: 1px solid #d9c3c5;
+  border-radius: 14px;
+  background: #fff;
+  font-size: 1rem;
+}
+
+.cancellation-report-row .report-room svg {
+  color: var(--brand);
+}
+
+.cancellation-report-row > .report-room {
+  display: flex;
+  align-items: center;
+  align-self: stretch;
+}
+
+.cancellation-report-row .report-room strong {
+  align-items: center;
+  line-height: 1.25;
+}
+
+.report-action-button {
+  min-height: 42px;
+  height: auto;
+  padding: 8px 12px;
+  white-space: nowrap;
+}
+
+.report-label {
+  color: var(--text-muted-brand);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+@media (max-width: 1199.98px) {
+  .cancellation-report-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px 20px;
+    padding: 16px;
+  }
+
+  .cancellation-report-row > div {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+
+  .cancellation-report-row .report-actions {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 575.98px) {
+  .cancellation-report-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .cancellation-report-row .report-actions {
+    grid-column: auto;
+  }
+}
+
 .status-unavailable {
   --status-bg: #f0f0f2;
   --status-border: #b4b4bb;

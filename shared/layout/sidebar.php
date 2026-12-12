@@ -45,6 +45,10 @@ function render_sidebar(array $buildings, array $rooms, string $building, array 
     <a href="add_schedule.php" class="d-flex align-items-center gap-3 text-white text-decoration-none fw-semibold rounded-3 px-3 py-2 <?php if ($active == 'schedule') { echo 'bg-white bg-opacity-10'; } ?>">
       <i data-lucide="upload" width="22" height="22"></i>Add / Edit Schedule
     </a>
+    <a href="cancellation_reports.php" class="d-flex align-items-center gap-3 text-white text-decoration-none rounded-3 px-3 py-2 <?php if ($active == 'cancel-reports') { echo 'bg-white bg-opacity-10'; } ?>">
+      <i data-lucide="calendar-x" width="22" height="22"></i>
+      <span><span class="d-block fw-semibold">Cancellation Reports</span><span class="small opacity-75">To confirm</span></span>
+    </a>
     <a href="my_requests.php" class="d-flex align-items-center gap-3 text-white text-decoration-none fw-semibold rounded-3 px-3 py-2 <?php if ($active == 'requests') { echo 'bg-white bg-opacity-10'; } ?>">
       <i data-lucide="clipboard-list" width="22" height="22"></i>My Requests
     </a>
