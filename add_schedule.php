@@ -90,13 +90,13 @@ include "shared/layout/head.php";
     <main class="flex-grow-1 d-flex flex-column px-4 px-lg-5 pt-2 pb-4 pt-lg-5 pb-lg-5">
       <?php if (!$review) { ?>
       <div class="d-flex flex-wrap align-items-center gap-3 mb-4">
-        <div class="bg-brand-solid text-white rounded-4 d-flex align-items-center justify-content-center icon-lg flex-shrink-0"><i data-lucide="calendar-plus" width="26" height="26"></i></div>
+        <div class="bg-brand-solid text-white rounded-4 d-flex align-items-center justify-content-center icon-lg flex-shrink-0"><i data-lucide="upload" width="26" height="26"></i></div>
         <div class="me-auto"><h1 class="page-title fw-bold text-brand mb-0">Add / Edit Schedule</h1><div class="text-muted-brand">Only the class president can add or edit the section schedule</div></div>
         <a href="edit_class.php" class="btn btn-withdraw fw-semibold px-4 d-inline-flex align-items-center">Edit a class</a>
       </div>
       <?php } else { ?>
       <a href="add_schedule.php" class="d-inline-flex align-items-center gap-2 text-decoration-none fw-semibold small mb-3"><i data-lucide="arrow-left" width="16" height="16"></i>Back to Add / Edit Schedule</a>
-      <div class="d-flex align-items-center gap-3 mb-4"><div class="bg-brand-soft text-brand rounded-4 d-flex align-items-center justify-content-center icon-lg"><i data-lucide="file-check-2" width="25" height="25"></i></div><div><h1 class="page-title fw-bold text-brand mb-0">Review Upload</h1><div class="text-muted-brand">Check the schedule details before adding them</div></div></div>
+      <div class="d-flex align-items-center gap-3 mb-4"><div class="bg-brand-soft text-brand rounded-4 d-flex align-items-center justify-content-center icon-lg"><i data-lucide="upload" width="25" height="25"></i></div><div><h1 class="page-title fw-bold text-brand mb-0">Review Upload</h1><div class="text-muted-brand">Check the schedule details before adding them</div></div></div>
       <?php } ?>
       <?php if ($error !== '') { ?><div class="alert alert-danger" role="alert"><?php echo $escape($error) ?></div><?php } ?>
       <?php if (!$review) { ?>

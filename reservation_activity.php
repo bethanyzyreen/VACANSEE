@@ -26,7 +26,7 @@ include "shared/layout/head.php";
     <main class="flex-grow-1 d-flex flex-column gap-3 px-4 px-lg-5 pt-2 pb-4 pt-lg-5 pb-lg-5">
       <div class="d-flex align-items-center gap-3">
         <div class="bg-brand text-white rounded-4 d-flex align-items-center justify-content-center icon-lg flex-shrink-0">
-          <i data-lucide="clipboard-list" width="26" height="26"></i>
+          <i data-lucide="activity" width="26" height="26"></i>
         </div>
         <div>
           <h1 class="page-title fw-bold text-brand mb-0">Reservation Requests</h1>
