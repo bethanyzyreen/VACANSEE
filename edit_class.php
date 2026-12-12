@@ -63,7 +63,6 @@ include "shared/layout/head.php";
 <style>
 .edit-main{flex:1;min-width:0;min-height:0;height:100vh;box-sizing:border-box;padding-bottom:0;display:flex;flex-direction:column;gap:20px;overflow:hidden}
 .edit-main::after{content:"";display:block;width:100%;height:40px;flex:0 0 40px}
-.edit-back{display:inline-flex;align-items:center;gap:9px;color:var(--brand);text-decoration:none;font-size:17px;font-weight:500}
 .edit-heading{margin:0}.edit-heading h1{margin:0;color:var(--brand);font-size:1.75rem;line-height:1.3;font-weight:700}.edit-heading p{margin:2px 0 0;color:#28191a;font-size:15px}
 .edit-alert{padding:9px 14px;border-radius:10px;margin:0;font-size:14px}
 .edit-columns{flex:1;min-height:0;margin-bottom:0;padding-bottom:0;display:grid;grid-template-columns:minmax(0,1.8fr) minmax(340px,1fr);gap:20px}
@@ -79,7 +78,6 @@ include "shared/layout/head.php";
 .edit-field input::placeholder{color:#94898a;opacity:1}.edit-field input:focus,.edit-field select:focus{border-color:var(--brand);box-shadow:0 0 0 2px rgba(122,22,24,.12)}
 .form-footer{margin-top:auto;padding-top:16px;border-top:1px solid #dec3c5;display:flex;justify-content:flex-end;gap:12px}
 .form-footer a,.form-footer button{height:52px;box-sizing:border-box;padding:0 22px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;gap:8px;font:600 16px Poppins,sans-serif;text-decoration:none;cursor:pointer}
-.cancel-edit{border:1px solid var(--brand);color:var(--brand);background:#fff}.save-edit{border:1px solid var(--brand);color:#fff;background:var(--brand-gradient)}
 .room-schedule{padding:24px;display:flex;flex-direction:column;overflow:hidden}
 .room-schedule h2{margin:0 0 10px;color:var(--brand);font-size:19px;font-weight:700}
 .schedule-lines{display:flex;flex-direction:column}
@@ -97,7 +95,7 @@ include "shared/layout/head.php";
   <div class="d-flex flex-column flex-lg-row min-vh-100">
     <?php render_sidebar($buildings, $rooms, '', $user, '', 'schedule'); ?>
     <main class="edit-main flex-grow-1 px-4 px-lg-5 pt-2 pt-lg-5">
-      <a href="add_schedule.php" class="edit-back"><i data-lucide="arrow-left" width="20" height="20"></i>Back to Add / Edit Schedule</a>
+      <a href="add_schedule.php" class="d-inline-flex align-items-center gap-2 text-decoration-none fw-semibold small"><i data-lucide="arrow-left" width="16" height="16"></i>Back to Add / Edit Schedule</a>
       <header class="edit-heading"><h1>Edit a Class</h1><p>Class president only · <?php echo $escape($current['section'] ?: 'BSIT 3-1') ?></p></header>
       <?php if ($saved) { ?><div class="alert alert-success edit-alert" role="status">Class changes saved.</div><?php } ?>
       <?php if ($error !== '') { ?><div class="alert alert-danger edit-alert" role="alert"><?php echo $escape($error) ?></div><?php } ?>
@@ -128,7 +126,7 @@ include "shared/layout/head.php";
               <label class="edit-field span-all">Instructor<span class="input-with-icon"><i data-lucide="user-round" width="20" height="20"></i><input type="text" name="instructor" value="<?php echo $escape($current['instructor'] ?? '') ?>" placeholder="Instructor name" required></span></label>
             </div>
           </section>
-          <div class="form-footer"><a href="add_schedule.php" class="cancel-edit"><i data-lucide="x" width="18" height="18"></i>Cancel</a><button type="submit" class="save-edit">Save changes</button></div>
+          <div class="form-footer"><a href="add_schedule.php" class="btn btn-outline-brand fw-semibold px-4 d-inline-flex align-items-center justify-content-center gap-2"><i data-lucide="x" width="18" height="18"></i>Cancel</a><button type="submit" class="btn btn-brand text-white fw-semibold px-4">Save changes</button></div>
         </form>
 
         <aside class="room-schedule">

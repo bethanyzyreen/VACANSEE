@@ -95,7 +95,7 @@ include "shared/layout/head.php";
         <a href="edit_class.php" class="btn btn-withdraw fw-semibold px-4 d-inline-flex align-items-center">Edit a class</a>
       </div>
       <?php } else { ?>
-      <a href="add_schedule.php" class="small text-decoration-none text-brand d-inline-flex align-items-center gap-2 mb-3"><i data-lucide="arrow-left" width="17" height="17"></i>Back to Add / Edit Schedule</a>
+      <a href="add_schedule.php" class="d-inline-flex align-items-center gap-2 text-decoration-none fw-semibold small mb-3"><i data-lucide="arrow-left" width="16" height="16"></i>Back to Add / Edit Schedule</a>
       <div class="d-flex align-items-center gap-3 mb-4"><div class="bg-brand-soft text-brand rounded-4 d-flex align-items-center justify-content-center icon-lg"><i data-lucide="file-check-2" width="25" height="25"></i></div><div><h1 class="page-title fw-bold text-brand mb-0">Review Upload</h1><div class="text-muted-brand">Check the schedule details before adding them</div></div></div>
       <?php } ?>
       <?php if ($error !== '') { ?><div class="alert alert-danger" role="alert"><?php echo $escape($error) ?></div><?php } ?>
