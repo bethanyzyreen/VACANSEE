@@ -41,6 +41,9 @@ function render_sidebar(array $buildings, array $rooms, string $building, array 
     <a href="rooms_schedules.php" class="d-flex align-items-center gap-3 text-white text-decoration-none fw-semibold rounded-3 px-3 py-2 <?php if ($active == 'room-schedules') { echo 'bg-white bg-opacity-10'; } ?>">
       <i data-lucide="calendar-days" width="22" height="22"></i>Rooms &amp; Schedules
     </a>
+    <a href="records.php" class="d-flex align-items-center gap-3 text-white text-decoration-none fw-semibold rounded-3 px-3 py-2 <?php if ($active == 'records') { echo 'bg-white bg-opacity-10'; } ?>">
+      <i data-lucide="history" width="22" height="22"></i>Records
+    </a>
     <a href="rooms.php" class="d-flex align-items-center gap-3 text-white text-decoration-none rounded-3 px-3 py-2 <?php if ($rooms_active) { echo 'bg-white bg-opacity-10'; } ?>">
       <i data-lucide="building-2" width="22" height="22"></i>
       <span><span class="d-block fw-semibold">Rooms</span><span class="small opacity-75">View only</span></span>
