@@ -344,6 +344,19 @@ textarea.form-control {
   box-shadow: 0 4px 14px rgba(36, 24, 25, 0.08);
 }
 
+.room-grid {
+  align-content: stretch;
+}
+
+.room-grid > .room-item {
+  display: flex;
+}
+
+.room-grid .room-card {
+  width: 100%;
+  flex: 1;
+}
+
 .status-soft {
   background: var(--status-soft);
   color: var(--status-text);

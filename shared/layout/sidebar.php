@@ -24,6 +24,10 @@ function render_sidebar(array $buildings, array $rooms, string $building, array 
   </div>
 
   <nav class="d-flex flex-column gap-2">
+    <a href="rooms.php" class="d-flex align-items-center gap-3 text-white text-decoration-none rounded-3 px-3 py-2 <?php if ($active == 'rooms') { echo 'bg-white bg-opacity-10'; } ?>">
+      <i data-lucide="building-2" width="22" height="22"></i>
+      <span><span class="d-block fw-semibold">Rooms</span><span class="small opacity-75">View only</span></span>
+    </a>
     <?php foreach ($buildings as $key => $b) {
       $count = 0;
       foreach ($rooms as $r) {
@@ -33,7 +37,7 @@ function render_sidebar(array $buildings, array $rooms, string $building, array 
       }
     ?>
       <a href="rooms.php?building=<?php echo $key ?><?php if ($query != '') { echo '&' . $query; } ?>"
-        class="d-flex align-items-center gap-3 text-white text-decoration-none rounded-3 px-3 py-2 <?php if ($key == $building) { echo 'bg-white bg-opacity-10'; } ?>">
+        class="d-flex align-items-center gap-3 text-white text-decoration-none rounded-3 px-3 py-2 <?php if ($active != 'rooms' && $key == $building) { echo 'bg-white bg-opacity-10'; } ?>">
         <i data-lucide="<?php echo $b['icon'] ?>" width="22" height="22"></i>
         <div>
           <div class="fw-semibold"><?php echo htmlspecialchars($b['name']) ?></div>

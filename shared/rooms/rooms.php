@@ -22,8 +22,9 @@ if (isset($_GET['status']) && isset($statuses[$_GET['status']])) {
   $status = $_GET['status'];
 }
 
-$day = date('l');
-if (isset($_GET['day']) && in_array($_GET['day'], $days)) {
+$room_days = ['Today' => 'Today'] + array_combine($days, $days);
+$day = 'Today';
+if (isset($_GET['day']) && isset($room_days[$_GET['day']])) {
   $day = $_GET['day'];
 }
 
@@ -49,9 +50,9 @@ include "shared/layout/head.php";
 
 <body class="page-bg">
   <div class="d-flex flex-column flex-lg-row min-vh-100">
-    <?php render_sidebar($buildings, $rooms, $building, $user, $keep); ?>
+    <?php render_sidebar($buildings, $rooms, $building, $user, $keep, 'rooms'); ?>
 
-    <main class="flex-grow-1 px-4 pt-2 pb-5 pt-lg-5">
+    <main class="flex-grow-1 d-flex flex-column px-4 px-lg-5 pt-2 pb-5 pt-lg-5">
       <div class="d-flex flex-wrap align-items-center gap-3 mb-3">
         <div class="bg-brand-solid text-white rounded-4 d-flex align-items-center justify-content-center icon-lg">
           <i data-lucide="<?php echo $buildings[$building]['icon'] ?>" width="26" height="26"></i>
@@ -81,7 +82,7 @@ include "shared/layout/head.php";
           <input type="hidden" name="floor" value="<?php echo $floor ?>">
           <input type="hidden" name="status" value="<?php echo $status ?>">
 
-          <?php render_select_field('calendar', 'day', array_combine($days, $days), $day); ?>
+          <?php render_select_field('calendar', 'day', $room_days, $day); ?>
           <?php render_select_field('clock', 'time', $time_slots, $time); ?>
         </form>
 
@@ -96,7 +97,7 @@ include "shared/layout/head.php";
       </div>
       
 
-      <div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-3">
+      <div class="room-grid row row-cols-1 row-cols-md-2 row-cols-xl-3 g-3 flex-grow-1">
         <?php foreach ($shown as $room) {
             render_room_card($room, $statuses);
         } ?>

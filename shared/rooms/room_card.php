@@ -7,7 +7,7 @@ $icon = $statuses[$status]['icon'];
 ?>
 
 <div class="col room-item" data-name="<?php echo strtolower($room['code']) ?>">
-   <div class="card room-card status-<?php echo $status ?> h-100 rounded-4 text-center p-4">
+   <div class="card room-card status-<?php echo $status ?> h-100 rounded-4 text-center p-4 d-flex flex-column align-items-center justify-content-center">
      <div class="icon-circle status-soft rounded-circle mx-auto mb-3 d-flex align-items-center justify-content-center">
       <i data-lucide="<?php echo $icon ?>" width="36" height="36"></i>
     </div>
