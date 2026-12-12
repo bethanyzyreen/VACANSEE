@@ -32,6 +32,9 @@ function render_sidebar(array $buildings, array $rooms, string $building, array 
   </div>
 
   <nav class="d-flex flex-column gap-2">
+    <a href="admin_dashboard.php" class="d-flex align-items-center gap-3 text-white text-decoration-none fw-semibold rounded-3 px-3 py-2 <?php if ($active == 'dashboard') { echo 'bg-white bg-opacity-10'; } ?>">
+      <i data-lucide="layout-dashboard" width="22" height="22"></i>Dashboard
+    </a>
     <a href="rooms.php" class="d-flex align-items-center gap-3 text-white text-decoration-none rounded-3 px-3 py-2 <?php if ($rooms_active) { echo 'bg-white bg-opacity-10'; } ?>">
       <i data-lucide="building-2" width="22" height="22"></i>
       <span><span class="d-block fw-semibold">Rooms</span><span class="small opacity-75">View only</span></span>

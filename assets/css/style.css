@@ -278,6 +278,137 @@ textarea.form-control {
   font-weight: 600;
 }
 
+.dashboard-stat-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.dashboard-stat-card {
+  min-height: 120px;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 20px 24px;
+  border: 1px solid #d9c3c5;
+  border-radius: 14px;
+  background: #fff;
+}
+
+.dashboard-stat-icon {
+  width: 72px;
+  height: 72px;
+  flex: 0 0 72px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 18px;
+  background: var(--brand-soft);
+  color: var(--brand);
+}
+
+.dashboard-stat-value {
+  color: var(--brand);
+  font-size: 2.8rem;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.dashboard-activity-title {
+  margin: 0;
+  font-size: 1.4rem;
+  font-weight: 700;
+}
+
+.dashboard-activity-list {
+  width: 100%;
+  max-width: 1100px;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.dashboard-activity-heading,
+.dashboard-activity-row {
+  display: grid;
+  grid-template-columns: 125px 95px 150px minmax(260px, 1.2fr) minmax(180px, 0.8fr);
+  align-items: center;
+  gap: 12px;
+}
+
+.dashboard-activity-heading {
+  flex: 0 0 auto;
+  padding: 0 23px;
+  color: var(--text-muted-brand);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.dashboard-activity-row {
+  min-height: 66px;
+  flex: 1 1 0;
+  padding: 10px 22px;
+  border: 1px solid #d9c3c5;
+  border-radius: 14px;
+  background: #fff;
+  font-size: 1rem;
+}
+
+.dashboard-activity-row > div {
+  min-width: 0;
+  display: flex;
+  align-self: stretch;
+  align-items: center;
+}
+
+.dashboard-activity-room strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.dashboard-activity-room svg {
+  color: var(--brand);
+}
+
+.dashboard-activity-label {
+  color: var(--text-muted-brand);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+@media (max-width: 1199.98px) {
+  .dashboard-activity-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: stretch;
+    gap: 12px 20px;
+    padding: 16px;
+  }
+
+  .dashboard-activity-row > div {
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 3px;
+  }
+}
+
+@media (max-width: 767.98px) {
+  .dashboard-stat-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 575.98px) {
+  .dashboard-activity-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 @media (max-width: 1199.98px) {
   .cancellation-report-row {
     grid-template-columns: repeat(2, minmax(0, 1fr));
