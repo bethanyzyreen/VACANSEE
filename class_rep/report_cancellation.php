@@ -1,5 +1,4 @@
 <?php
-date_default_timezone_set("Asia/Manila");
 include __DIR__ . "/../shared/data/rooms.php";
 include __DIR__ . "/../shared/auth/user.php";
 include __DIR__ . "/../shared/layout/sidebar.php";
@@ -45,9 +44,33 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') == 'POST') {
     $error = "Please fill in all report fields.";
   } elseif (!isset($report_types[$report_type])) {
     $error = "Please choose a valid report type.";
+  } elseif (strtotime($date_value) === false || date('Y-m-d', strtotime($date_value)) < date('Y-m-d')) {
+    $error = "Please choose a valid date that is not in the past.";
   } else {
-    header("Location: my_requests.php");
-    exit;
+    $day = date('Y-m-d', strtotime($date_value));
+    $classes = executeQuery("SELECT s.schedule_id, s.start_time, s.end_time
+      FROM class_schedules s JOIN classrooms c USING (classroom_id) JOIN sections sec ON sec.section_id = s.section_id
+      WHERE s.is_active AND sec.name = ? AND c.code = ? AND s.day_of_week = EXTRACT(ISODOW FROM ?::date)",
+      [$section, str_replace(' ', '-', $room_code), $day]);
+
+    $schedule_id = null;
+    foreach ($classes as $class) {
+      if (slot_label($class['start_time'], $class['end_time']) === $time_value) {
+        $schedule_id = $class['schedule_id'];
+      }
+    }
+
+    if (!$schedule_id) {
+      $error = "Your section has no class in that room on that day and time.";
+    } elseif (executeQuery("SELECT 1 FROM cancellation_reports WHERE schedule_id = ? AND class_date = ?::date AND status IN ('pending', 'confirmed')", [$schedule_id, $day])->fetchColumn()) {
+      $error = "This class was already reported for that date.";
+    } else {
+      executeQuery("INSERT INTO cancellation_reports (schedule_id, user_id, class_date, reason, status) VALUES (?, ?, ?::date, ?, 'pending')",
+        [$schedule_id, $_SESSION['user_id'], $day, $report_types[$report_type] . ': ' . $reason]);
+      $_SESSION['request_notice'] = "Report sent to your class president.";
+      header("Location: my_requests.php");
+      exit;
+    }
   }
 }
 

@@ -2,17 +2,9 @@
 include __DIR__ . "/../shared/data/rooms.php";
 include __DIR__ . "/../shared/auth/user.php";
 include __DIR__ . "/../shared/layout/sidebar.php";
+include __DIR__ . "/../shared/data/admin.php";
 
-$records = [
-  ['room' => 'NB 101', 'date' => 'Dec 6', 'time' => '9:00 – 10:30', 'section' => 'BSIT 3-1', 'status' => 'Approved', 'icon' => 'circle-check-big', 'class' => 'status-available'],
-  ['room' => 'NB 102', 'date' => 'Dec 5', 'time' => '9:00 – 10:30', 'section' => 'BSIT 3-1', 'status' => 'Approved', 'icon' => 'circle-check-big', 'class' => 'status-available'],
-  ['room' => 'NB 103', 'date' => 'Dec 4', 'time' => '9:00 – 10:30', 'section' => 'BSIT 3-1', 'status' => 'Rejected', 'icon' => 'circle-x', 'class' => 'status-rejected'],
-  ['room' => 'NB 104', 'date' => 'Dec 3', 'time' => '9:00 – 10:30', 'section' => 'BSIT 3-1', 'status' => 'Approved', 'icon' => 'circle-check-big', 'class' => 'status-available'],
-  ['room' => 'NB 105', 'date' => 'Dec 2', 'time' => '9:00 – 10:30', 'section' => 'BSIT 3-1', 'status' => 'Approved', 'icon' => 'circle-check-big', 'class' => 'status-available'],
-  ['room' => 'NB 106', 'date' => 'Dec 1', 'time' => '9:00 – 10:30', 'section' => 'BSIT 3-1', 'status' => 'Rejected', 'icon' => 'circle-x', 'class' => 'status-rejected'],
-  ['room' => 'NB 101', 'date' => 'Dec 6', 'time' => '9:00 – 10:30', 'section' => 'BSIT 3-1', 'status' => 'Approved', 'icon' => 'circle-check-big', 'class' => 'status-available'],
-  ['room' => 'NB 102', 'date' => 'Dec 5', 'time' => '9:00 – 10:30', 'section' => 'BSIT 3-1', 'status' => 'Approved', 'icon' => 'circle-check-big', 'class' => 'status-available'],
-];
+$records = load_activity($pdo, true, 200);
 
 $escape = static fn($value) => htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
 $title = 'Reservation Records';

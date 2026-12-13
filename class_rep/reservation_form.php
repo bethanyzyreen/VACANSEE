@@ -26,7 +26,31 @@ $subject = trim($_POST['subject'] ?? '');
 $purpose = trim($_POST['purpose'] ?? '');
 
 $error = "";
-$success = "";
+
+function slot_problem(string $room, string $date, string $start, string $end): string
+{
+  $d = strtotime($date);
+  $s = strtotime($start);
+  $e = strtotime($end);
+  if ($d === false || date('Y-m-d', $d) < date('Y-m-d')) {
+    return "Please choose a valid date that is not in the past.";
+  }
+  if ($s === false || $e === false || $e <= $s) {
+    return "End time must be later than start time.";
+  }
+  $id = executeQuery("SELECT classroom_id FROM classrooms WHERE code = ?", [str_replace(' ', '-', strtoupper($room))])->fetchColumn();
+  if (!$id) {
+    return "Room not found.";
+  }
+  $status = executeQuery("SELECT room_status(?, ?::date, ?::time, ?::time)", [$id, date('Y-m-d', $d), date('H:i', $s), date('H:i', $e)])->fetchColumn();
+  return $status == 'available' ? "" : "This room is not available at that time.";
+}
+
+if (isset($_GET['check'])) {
+  header('Content-Type: application/json');
+  echo json_encode(['problem' => slot_problem($room_code, $date_value, $start_time, $end_time)]);
+  exit;
+}
 
 if (($_SERVER['REQUEST_METHOD'] ?? '') == 'POST') {
   $start_ts = strtotime($start_time);
@@ -34,36 +58,15 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') == 'POST') {
 
   if ($room_code == '' || $date_value == '' || $start_time == '' || $end_time == '' || $section == '' || $subject == '' || $purpose == '') {
     $error = "Please fill in all reservation fields.";
-  } elseif ($start_ts === false || $end_ts === false || $end_ts <= $start_ts) {
-    $error = "End time must be later than start time.";
-  } elseif (strtotime($date_value) === false || date('Y-m-d', strtotime($date_value)) < date('Y-m-d')) {
-    $error = "Please choose a valid date that is not in the past.";
   } else {
+    $error = slot_problem($room_code, $date_value, $start_time, $end_time);
+  }
+
+  if ($error == "") {
     $day = date('Y-m-d', strtotime($date_value));
-    $room_row = executeQuery("SELECT classroom_id FROM classrooms WHERE code = ?", [str_replace(' ', '-', $room_code)])->fetch();
-    $me = executeQuery("SELECT section_id FROM users WHERE user_id = ?", [$_SESSION['user_id']])->fetch();
-
-    if (!$room_row || !$me) {
-      $error = "Room or account not found.";
-    } elseif (executeQuery("SELECT room_status(?, ?::date, ?::time, ?::time)", [$room_row['classroom_id'], $day, date('H:i', $start_ts), date('H:i', $end_ts)])->fetchColumn() != 'available') {
-      $error = "This room is no longer available at that time.";
-    } else {
-      try {
-        $pdo->beginTransaction();
-        $pdo->prepare("INSERT INTO reservations (user_id, section_id, classroom_id, reservation_date, start_time, end_time, subject, purpose, status)
-          VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'approved')")
-          ->execute([$_SESSION['user_id'], $me['section_id'], $room_row['classroom_id'], $day, date('H:i', $start_ts), date('H:i', $end_ts), $subject, $purpose]);
-
-        $when = "$room_code on " . date('M j', strtotime($day)) . ", $start_time – $end_time";
-        // 1) the representative who booked
-        $pdo->prepare("INSERT INTO notifications (user_id, message) VALUES (?, ?)")
-          ->execute([$_SESSION['user_id'], mb_substr("Your reservation for $when was approved automatically.", 0, 255)]);
-        // 2) the section's president and every admin
-        $pdo->prepare("INSERT INTO notifications (user_id, message)
-          SELECT user_id, ? FROM users
-          WHERE user_id <> ? AND (role = 'admin' OR (section_id = ? AND role = 'class_president'))")
-          ->execute([mb_substr("$section reserved $when ($subject).", 0, 255), $_SESSION['user_id'], $me['section_id']]);
-        $pdo->commit();
+    try {
+        $pdo->prepare("SELECT create_reservation(?, ?, ?::date, ?::time, ?::time, ?, ?)")
+          ->execute([$_SESSION['user_id'], str_replace(' ', '-', $room_code), $day, date('H:i', $start_ts), date('H:i', $end_ts), $subject, $purpose]);
 
         header("Location: reservation_confirmed.php?" . http_build_query([
           'room' => $room_code,
@@ -73,9 +76,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') == 'POST') {
         ]));
         exit;
       } catch (PDOException $e) {
-        $pdo->rollBack();
         $error = "Someone just reserved this room at that time. Please pick another slot.";
-      }
     }
   }
 }
@@ -110,13 +111,6 @@ include __DIR__ . "/../shared/layout/head.php";
             <div class="alert alert-danger d-flex align-items-center gap-2 py-2 mb-3" role="alert">
               <i data-lucide="triangle-alert" width="20" height="20"></i>
               <div><?php echo htmlspecialchars($error) ?></div>
-            </div>
-          <?php } ?>
-
-          <?php if ($success != "") { ?>
-            <div class="alert alert-success d-flex align-items-center gap-2 py-2 mb-3" role="alert">
-              <i data-lucide="circle-check" width="20" height="20"></i>
-              <div><?php echo htmlspecialchars($success) ?></div>
             </div>
           <?php } ?>
 
@@ -164,12 +158,9 @@ include __DIR__ . "/../shared/layout/head.php";
             </div>
           </div>
 
-          <div class="status-available d-flex align-items-center gap-2 mt-2 pt-1 small fw-semibold" id="conflict-status">
-            <i data-lucide="circle-check" width="18" height="18" class="text-status"></i>
-            <span class="text-status">No schedule conflict found</span>
-          </div>
+          <div id="conflict-status" class="mt-2 pt-1 small fw-semibold" role="status"></div>
 
-          <h2 class="fs-5 fw-bold text-brand mt-4 mb-3">Class details</h2>
+        <h2 class="fs-5 fw-bold text-brand mt-4 mb-3">Class details</h2>
 
           <div class="row g-3">
             <div class="col-md-6">
@@ -292,48 +283,61 @@ include __DIR__ . "/../shared/layout/head.php";
     });
 
     function setupTimeField(input) {
-      input.addEventListener("focus", function() {
-        var t24 = to24Hour(this.value);
-        this.type = "time";
-        if (t24) {
-          this.value = t24;
-        }
-      });
-      input.addEventListener("blur", function() {
-        var t12 = to12Hour(this.value);
-        this.type = "text";
-        if (t12) {
-          this.value = t12;
-        }
-        updateTimeMessage();
-      });
-      input.addEventListener("change", updateTimeMessage);
-    }
-
-    var startInput = document.getElementById("start-time-input");
-    var endInput = document.getElementById("end-time-input");
-    var conflictStatus = document.getElementById("conflict-status");
-
-    function updateTimeMessage() {
-      var start24 = startInput.type === "time" ? startInput.value : to24Hour(startInput.value);
-      var end24 = endInput.type === "time" ? endInput.value : to24Hour(endInput.value);
-      if (start24 && end24 && end24 <= start24) {
-        conflictStatus.className = "d-flex align-items-center gap-2 mt-3 small fw-semibold text-danger";
-        conflictStatus.innerHTML = '<i data-lucide="triangle-alert" width="18" height="18"></i><span>End time must be later than start time</span>';
-      } else {
-        conflictStatus.className = "status-available d-flex align-items-center gap-2 mt-3 small fw-semibold";
-        conflictStatus.innerHTML = '<i data-lucide="circle-check" width="18" height="18" class="text-status"></i><span class="text-status">No schedule conflict found</span>';
+    input.addEventListener("focus", function() {
+      var t24 = to24Hour(this.value);
+      this.type = "time";
+      if (t24) {
+        this.value = t24;
       }
-      lucide.createIcons({
-        attrs: {
-          "stroke-width": 1.9
-        }
-      });
-    }
+    });
+    input.addEventListener("blur", function() {
+      var t12 = to12Hour(this.value);
+      this.type = "text";
+      if (t12) {
+        this.value = t12;
+      }
+    });
+  }
 
-    setupTimeField(startInput);
-    setupTimeField(endInput);
-  </script>
+  setupTimeField(document.getElementById("start-time-input"));
+  setupTimeField(document.getElementById("end-time-input"));
+
+  var conflictStatus = document.getElementById("conflict-status");
+  var checkNumber = 0;
+
+  function showStatus(text, style) {
+    conflictStatus.textContent = text;
+    conflictStatus.className = "mt-2 pt-1 small fw-semibold " + style;
+  }
+
+  function checkSlot() {
+    var number = ++checkNumber;
+    var params = new URLSearchParams({
+      check: 1,
+      room: document.getElementById("room-input").value,
+      date: dateInput.value,
+      start_time: document.getElementById("start-time-input").value,
+      end_time: document.getElementById("end-time-input").value
+    });
+    showStatus("Checking availability...", "text-muted");
+    fetch(location.pathname + "?" + params)
+      .then(function(response) {
+        return response.json();
+      })
+      .then(function(data) {
+        if (number !== checkNumber) return;
+        showStatus(data.problem || "Room is available at this time", data.problem ? "text-danger" : "text-success");
+      })
+      .catch(function() {
+        if (number === checkNumber) showStatus("Could not check now. It will be checked when you submit.", "text-muted");
+      });
+  }
+
+  ["room-input", "date-input", "start-time-input", "end-time-input"].forEach(function(id) {
+    document.getElementById(id).addEventListener("change", checkSlot);
+  });
+  checkSlot();
+</script>
 </body>
 
 </html>

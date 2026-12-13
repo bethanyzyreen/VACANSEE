@@ -3,16 +3,19 @@ include __DIR__ . "/../shared/data/rooms.php";
 include __DIR__ . "/../shared/auth/user.php";
 include __DIR__ . "/../shared/layout/sidebar.php";
 
-$schedules = [
-  ['room' => 'NB 101', 'day' => 'Monday', 'time' => '7:30 – 9:00', 'class' => '[Subject] · [Section]', 'source' => 'Added by president'],
-  ['room' => 'NB 102', 'day' => 'Monday', 'time' => '7:30 – 9:00', 'class' => '[Subject] · [Section]', 'source' => 'Added by president'],
-  ['room' => 'NB 103', 'day' => 'Monday', 'time' => '7:30 – 9:00', 'class' => '[Subject] · [Section]', 'source' => 'Added by president'],
-  ['room' => 'NB 104', 'day' => 'Monday', 'time' => '7:30 – 9:00', 'class' => '[Subject] · [Section]', 'source' => 'Added by president'],
-  ['room' => 'NB 105', 'day' => 'Monday', 'time' => '7:30 – 9:00', 'class' => '[Subject] · [Section]', 'source' => 'Added by president'],
-  ['room' => 'NB 106', 'day' => 'Monday', 'time' => '7:30 – 9:00', 'class' => '[Subject] · [Section]', 'source' => 'Added by president'],
-  ['room' => 'NB 101', 'day' => 'Monday', 'time' => '7:30 – 9:00', 'class' => '[Subject] · [Section]', 'source' => 'Added by president'],
-  ['room' => 'NB 102', 'day' => 'Monday', 'time' => '7:30 – 9:00', 'class' => '[Subject] · [Section]', 'source' => 'Added by president'],
-];
+$schedules = [];
+$stmt = executeQuery("SELECT c.code, s.day_of_week, s.start_time, s.end_time, s.subject, s.instructor, sec.name AS section
+  FROM class_schedules s JOIN classrooms c USING (classroom_id) JOIN sections sec ON sec.section_id = s.section_id
+  WHERE s.is_active ORDER BY c.code, s.day_of_week, s.start_time");
+foreach ($stmt as $r) {
+  $schedules[] = [
+    'room' => str_replace('-', ' ', $r['code']),
+    'day' => $days[$r['day_of_week'] - 1],
+    'time' => slot_label($r['start_time'], $r['end_time']),
+    'class' => $r['subject'] . ' · ' . $r['section'],
+    'instructor' => $r['instructor'] ?: '—',
+  ];
+}
 
 $escape = static fn($value) => htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
 $title = 'Rooms & Schedules';
@@ -36,7 +39,7 @@ include __DIR__ . "/../shared/layout/head.php";
 
       <section class="schedules-view-list" aria-label="Room schedules">
         <div class="schedules-view-heading d-none d-xl-grid" aria-hidden="true">
-          <div>Room</div><div>Day</div><div>Time</div><div>Subject and section</div><div>Source</div>
+          <div>Room</div><div>Day</div><div>Time</div><div>Subject and section</div><div>Instructor</div>
         </div>
         <?php foreach ($schedules as $schedule) { ?>
           <article class="schedules-view-row">
@@ -44,7 +47,7 @@ include __DIR__ . "/../shared/layout/head.php";
             <div><span class="d-xl-none schedules-view-label">Day</span><?php echo $escape($schedule['day']) ?></div>
             <div><span class="d-xl-none schedules-view-label">Time</span><?php echo $escape($schedule['time']) ?></div>
             <div><span class="d-xl-none schedules-view-label">Subject and section</span><?php echo $escape($schedule['class']) ?></div>
-            <div><span class="d-xl-none schedules-view-label">Source</span><?php echo $escape($schedule['source']) ?></div>
+            <div><span class="d-xl-none schedules-view-label">Instructor</span><?php echo $escape($schedule['instructor']) ?></div>
           </article>
         <?php } ?>
       </section>

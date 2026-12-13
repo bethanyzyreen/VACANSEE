@@ -2,13 +2,13 @@
 include __DIR__ . "/../shared/data/rooms.php";
 include __DIR__ . "/../shared/auth/user.php";
 include __DIR__ . "/../shared/layout/sidebar.php";
+include __DIR__ . "/../shared/data/admin.php";
 
-$activity = [
-  ['room' => 'NB 101', 'date' => 'Dec 7', 'time' => '9:00 – 10:30', 'details' => 'BSIT 3-1 · Auto-approved', 'status' => 'Approved', 'icon' => 'circle-check-big', 'class' => 'status-available'],
-  ['room' => 'NB 103', 'date' => 'Dec 7', 'time' => '1:00 – 2:30', 'details' => 'BSIT 2-2 · Auto-approved', 'status' => 'Approved', 'icon' => 'circle-check-big', 'class' => 'status-available'],
-  ['room' => 'NB 102', 'date' => 'Dec 6', 'time' => '7:30 – 9:00', 'details' => 'BSIT 3-1 · Schedule conflict', 'status' => 'Rejected', 'icon' => 'circle-x', 'class' => 'status-rejected'],
-  ['room' => 'NB 105', 'date' => 'Dec 6', 'time' => '1:00 – 2:30', 'details' => 'BSIT 4-1 · Class cancelled', 'status' => 'Cancelled Schedule', 'icon' => 'calendar-x', 'class' => 'status-cancelled'],
-];
+$activity = load_activity($pdo, false, 5);
+$today = date('Y-m-d');
+$reservations_today = executeQuery("SELECT COUNT(*) FROM reservations WHERE reservation_date = ?::date AND status IN ('pending', 'approved')", [$today])->fetchColumn();
+$available_now = count(array_filter($rooms, fn($r) => $r['status'] == 'available'));
+$cancelled_today = executeQuery("SELECT COUNT(*) FROM cancellation_reports WHERE class_date = ?::date AND status = 'confirmed'", [$today])->fetchColumn();
 
 $escape = static fn($value) => htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
 $title = 'Admin Dashboard';
@@ -33,15 +33,15 @@ include __DIR__ . "/../shared/layout/head.php";
       <section class="dashboard-stat-grid" aria-label="Today's overview">
         <article class="dashboard-stat-card">
           <div class="dashboard-stat-icon"><i data-lucide="clipboard-list" width="38" height="38"></i></div>
-          <div><div class="dashboard-stat-value">12</div><div>Reservations today</div></div>
+          <div><div class="dashboard-stat-value"><?php echo (int) $reservations_today ?></div><div>Reservations today</div></div>
         </article>
         <article class="dashboard-stat-card">
           <div class="dashboard-stat-icon"><i data-lucide="door-open" width="38" height="38"></i></div>
-          <div><div class="dashboard-stat-value">7</div><div>Rooms available now</div></div>
+          <div><div class="dashboard-stat-value"><?php echo (int) $available_now ?></div><div>Rooms available now</div></div>
         </article>
         <article class="dashboard-stat-card">
           <div class="dashboard-stat-icon"><i data-lucide="calendar-x" width="38" height="38"></i></div>
-          <div><div class="dashboard-stat-value">2</div><div>Cancelled schedules</div></div>
+          <div><div class="dashboard-stat-value"><?php echo (int) $cancelled_today ?></div><div>Cancelled classes today</div></div>
         </article>
       </section>
 

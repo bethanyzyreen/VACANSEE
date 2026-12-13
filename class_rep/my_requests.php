@@ -11,30 +11,17 @@ $request_statuses = [
   'withdrawn' => ['label' => 'Withdrawn', 'icon' => 'circle-x', 'class' => 'status-unavailable'],
   'pending' => ['label' => 'Pending', 'icon' => 'hourglass', 'class' => 'status-pending'],
   'expired' => ['label' => 'Expired', 'icon' => 'clock', 'class' => 'status-unavailable'],
-
 ];
 
 $uid = $_SESSION['user_id'];
-$notice = "";
+$notice = $_SESSION['request_notice'] ?? "";
+unset($_SESSION['request_notice']);
 
 if (($_SERVER['REQUEST_METHOD'] ?? '') == 'POST' && isset($_POST['withdraw_id'])) {
-  $done = executeQuery(
-    "UPDATE reservations r SET status = 'cancelled' FROM classrooms c
-    WHERE c.classroom_id = r.classroom_id AND r.reservation_id = ? AND r.user_id = ?
-      AND r.status IN ('pending', 'approved') AND (r.reservation_date + r.start_time) > ?::timestamp
-    RETURNING c.code, r.reservation_date, r.start_time, r.end_time, r.section_id",
-    [(int) $_POST['withdraw_id'], $uid, date('Y-m-d H:i:s')]
-  )->fetch();
-  if ($done) {
-    $room = str_replace('-', ' ', $done['code']);
-    $when = "$room on " . date('M j', strtotime($done['reservation_date'])) . ", " . slot_label($done['start_time'], $done['end_time']);
-    $pdo->prepare("INSERT INTO notifications (user_id, message) VALUES (?, ?)")
-      ->execute([$uid, "You withdrew your reservation for $when."]);
-    $pdo->prepare("INSERT INTO notifications (user_id, message)
-      SELECT user_id, ? FROM users WHERE user_id <> ? AND (role = 'admin' OR (section_id = ? AND role = 'class_president'))")
-      ->execute(["{$user['label']} withdrew the reservation for $when.", $uid, $done['section_id']]);
-    $notice = "Withdrew request for " . str_replace('-', ' ', $done['code']) . " (" . date('M j, Y', strtotime($done['reservation_date'])) . ", " . slot_label($done['start_time'], $done['end_time']) . ").";
-  }
+  $notice = executeQuery(
+    "SELECT withdraw_reservation(?::int, ?, ?, ?::timestamp)",
+    [(int) $_POST['withdraw_id'], $uid, $user['label'], date('Y-m-d H:i:s')]
+  )->fetchColumn() ?: "";
 }
 
 $requests = [];
@@ -48,7 +35,7 @@ foreach ($stmt as $r) {
     'date' => date('M j, Y', strtotime($r['d'])),
     'time' => slot_label($r['start_time'], $r['end_time']),
     'type' => 'Reservation',
-    'status' => $r['president_decision'] ?? ($r['status'] == 'cancelled' ? 'withdrawn' : $r['status']),
+    'status' => $r['status'] == 'cancelled' ? 'withdrawn' : $r['status'],
     'can_withdraw' => $upcoming && in_array($r['status'], ['pending', 'approved']),
     'created' => $r['created_at'],
   ];
@@ -109,7 +96,7 @@ include __DIR__ . "/../shared/layout/head.php";
       </div>
 
       <div class="d-flex flex-column gap-3">
-        <?php foreach ($requests as $i => $req) {
+        <?php foreach ($requests as $req) {
           $st = $request_statuses[$req['status']];
         ?>
           <div class="bg-white border rounded-4 px-4 py-3">
