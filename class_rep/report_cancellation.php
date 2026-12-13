@@ -1,8 +1,8 @@
 <?php
 date_default_timezone_set("Asia/Manila");
-include __dir__ . "/../shared/data/rooms.php";
-include __dir__ . "/../shared/auth/user.php";
-include __dir__ . "/../shared/layout/sidebar.php";
+include __DIR__ . "/../shared/data/rooms.php";
+include __DIR__ . "/../shared/auth/user.php";
+include __DIR__ . "/../shared/layout/sidebar.php";
 
 $report_types = [
   'cancelled' => 'Cancelled class',
@@ -52,7 +52,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') == 'POST') {
 }
 
 $title = "Report Cancellation";
-include __dir__ . "/../shared/layout/head.php";
+include __DIR__ . "/../shared/layout/head.php";
 ?>
 
 <body class="page-bg">
@@ -181,7 +181,7 @@ include __dir__ . "/../shared/layout/head.php";
     </main>
   </div>
 
-  <?php include __dir__ . "/../shared/layout/scripts.php"; ?>
+  <?php include __DIR__ . "/../shared/layout/scripts.php"; ?>
 </body>
 
 </html>

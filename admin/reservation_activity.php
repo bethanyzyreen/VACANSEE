@@ -1,7 +1,7 @@
 <?php
-include __dir__ . "/../shared/data/rooms.php";
-include __dir__ . "/../shared/auth/user.php";
-include __dir__ . "/../shared/layout/sidebar.php";
+include __DIR__ . "/../shared/data/rooms.php";
+include __DIR__ . "/../shared/auth/user.php";
+include __DIR__ . "/../shared/layout/sidebar.php";
 
 $activity = [
   ['room' => 'NB 101', 'date' => 'Dec 7', 'time' => '9:00 – 10:30', 'details' => 'BSIT 3-1 · Auto-approved', 'status' => 'Approved', 'icon' => 'circle-check-big', 'class' => 'status-available'],
@@ -16,7 +16,7 @@ $activity = [
 
 $escape = static fn($value) => htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
 $title = 'Reservation Activity';
-include __dir__ . "/../shared/layout/head.php";
+include __DIR__ . "/../shared/layout/head.php";
 ?>
 
 <body class="page-bg">
@@ -51,6 +51,6 @@ include __dir__ . "/../shared/layout/head.php";
     </main>
   </div>
 
-  <?php include __dir__ . "/../shared/layout/scripts.php"; ?>
+  <?php include __DIR__ . "/../shared/layout/scripts.php"; ?>
 </body>
 </html>

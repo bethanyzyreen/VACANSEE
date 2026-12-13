@@ -1,12 +1,12 @@
 <?php
 session_start();
-include __dir__ . "/../shared/data/rooms.php";
-include __dir__ . "/../shared/auth/user.php";
-include __dir__ . "/../shared/layout/sidebar.php";
+include __DIR__ . "/../shared/data/rooms.php";
+include __DIR__ . "/../shared/auth/user.php";
+include __DIR__ . "/../shared/layout/sidebar.php";
 $result = $_SESSION['schedule_added'] ?? ['section' => 'BSIT 3-1', 'semester' => '', 'count' => 0, 'conflicts' => 0];
 $escape = static fn($value) => htmlspecialchars((string)$value, ENT_QUOTES, 'UTF-8');
 $title = 'Schedule Added';
-include __dir__ . "/../shared/layout/head.php";
+include __DIR__ . "/../shared/layout/head.php";
 ?>
 <body class="page-bg">
   <div class="d-flex flex-column flex-lg-row min-vh-100">
@@ -21,6 +21,6 @@ include __dir__ . "/../shared/layout/head.php";
       </section>
     </main>
   </div>
-  <?php include __dir__ . "/../shared/layout/scripts.php"; ?>
+  <?php include __DIR__ . "/../shared/layout/scripts.php"; ?>
 </body>
 </html>

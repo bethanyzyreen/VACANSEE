@@ -7,7 +7,7 @@ exit;
 <?php
 $error = "";
 $title = "Sign Up";
-include __dir__ . "/../shared/layout/head.php";
+include __DIR__ . "/../shared/layout/head.php";
 ?>
 
 <body>
@@ -109,7 +109,7 @@ include __dir__ . "/../shared/layout/head.php";
     </aside>
   </div>
 
-<?php include __dir__ . "/../shared/layout/scripts.php"; ?>
+<?php include __DIR__ . "/../shared/layout/scripts.php"; ?>
 </body>
 
 </html> */

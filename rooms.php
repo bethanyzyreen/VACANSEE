@@ -1,2 +1,2 @@
 <?php
-include "rooms/room_list.php";
+include __DIR__ . "/rooms/room_list.php";

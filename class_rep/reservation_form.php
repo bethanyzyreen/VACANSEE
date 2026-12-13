@@ -1,7 +1,7 @@
 <?php
-include __dir__ . "/../shared/data/rooms.php";
-include __dir__ . "/../shared/auth/user.php";
-include __dir__ . "/../shared/layout/sidebar.php";
+include __DIR__ . "/../shared/data/rooms.php";
+include __DIR__ . "/../shared/auth/user.php";
+include __DIR__ . "/../shared/layout/sidebar.php";
 
 $room_code = trim($_POST['room'] ?? ($_GET['room'] ?? 'NB 101'));
 if ($room_code == '') {
@@ -48,7 +48,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') == 'POST') {
 }
 
 $title = "Reservation Form";
-include __dir__ . "/../shared/layout/head.php";
+include __DIR__ . "/../shared/layout/head.php";
 ?>
 
 <body class="page-bg">
@@ -183,7 +183,7 @@ include __dir__ . "/../shared/layout/head.php";
     </main>
   </div>
 
-  <?php include __dir__ . "/../shared/layout/scripts.php"; ?>
+  <?php include __DIR__ . "/../shared/layout/scripts.php"; ?>
   <script>
     function toIsoDate(text) {
       var d = new Date(text);

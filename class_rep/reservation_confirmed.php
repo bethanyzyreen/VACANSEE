@@ -1,5 +1,5 @@
 <?php
-include __dir__ . "/../shared/auth/user.php"; 
+include __DIR__ . "/../shared/auth/user.php"; 
 
 $room = trim($_GET['room'] ?? 'NB 101');
 $date = trim($_GET['date'] ?? 'Dec 8');
@@ -14,7 +14,7 @@ if (preg_match('/^(\d{1,2}:\d{2})\s*(AM|PM)$/i', $start_time, $s) && preg_match(
 }
 
 $title = "Reservation Confirmed";
-include __dir__ . "/../shared/layout/head.php"; 
+include __DIR__ . "/../shared/layout/head.php"; 
 ?>
 
 <body class="bg-brand min-vh-100 d-flex align-items-center justify-content-center p-4">
@@ -50,7 +50,7 @@ include __dir__ . "/../shared/layout/head.php";
     </div>
   </div>
 
-  <?php include __dir__ . "/../shared/layout/scripts.php"; ?>
+  <?php include __DIR__ . "/../shared/layout/scripts.php"; ?>
 </body>
 
 </html>

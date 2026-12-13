@@ -1,7 +1,7 @@
 <?php
-include __dir__ . "/../shared/data/rooms.php";
-include __dir__ . "/../shared/auth/user.php";
-include __dir__ . "/../shared/layout/sidebar.php";
+include __DIR__ . "/../shared/data/rooms.php";
+include __DIR__ . "/../shared/auth/user.php";
+include __DIR__ . "/../shared/layout/sidebar.php";
 
 $room_code = trim($_GET['room'] ?? 'NB 101');
 $room = $rooms[0];
@@ -28,7 +28,7 @@ $date_display = date('l, M j, Y', strtotime($date));
 $schedule = load_room_schedule($pdo, $room_code, $date);
 
 $title = "Room " . $room_code;
-include __dir__ . "/../shared/layout/head.php";
+include __DIR__ . "/../shared/layout/head.php";
 ?>
 
 <body class="page-bg">
@@ -101,7 +101,7 @@ include __dir__ . "/../shared/layout/head.php";
     </main>
   </div>
 
-  <?php include __dir__ . "/../shared/layout/scripts.php"; ?>
+  <?php include __DIR__ . "/../shared/layout/scripts.php"; ?>
 </body>
 
 </html>

@@ -21,7 +21,7 @@ for ($h = 7; $h <= 20; $h++) {
   $time_slots[sprintf('%02d:00', $h)] = (($h - 1) % 12 + 1) . ':00 ' . ($h < 12 ? 'AM' : 'PM');
 }
 
-include_once __dir__ . "/../core/db.php";
+include_once __DIR__ . "/../core/db.php";
 date_default_timezone_set('Asia/Manila');
 
 function fmt_time($t)

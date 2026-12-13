@@ -1,10 +1,10 @@
 <?php
-include __dir__ . "/../shared/data/rooms.php";
-include __dir__ . "/../shared/auth/user.php";
-include __dir__ . "/../shared/layout/sidebar.php";
-include "shared/rooms/room_card.php";
-include "shared/core/helpers.php";
-include "shared/ui/select_field.php";
+include __DIR__ . "/../shared/data/rooms.php";
+include __DIR__ . "/../shared/auth/user.php";
+include __DIR__ . "/../shared/layout/sidebar.php";
+include __DIR__ . "/../shared/rooms/room_card.php";
+include __DIR__ . "/../shared/core/helpers.php";
+include __DIR__ . "/../shared/ui/select_field.php";
 
 $building = "new";
 if (isset($_GET['building']) && isset($buildings[$_GET['building']])) {
@@ -59,7 +59,7 @@ if ($user['role'] == 'class_rep' && $start >= time() - 60) {
 }
 
 $title = "Rooms";
-include __dir__ . "/../shared/layout/head.php";
+include __DIR__ . "/../shared/layout/head.php";
 ?>
 
 <body class="page-bg">
@@ -102,10 +102,10 @@ include __dir__ . "/../shared/layout/head.php";
 
         <div class="room-status-filters d-flex flex-wrap gap-2 ms-auto">
           <?php foreach ($status_filters as $key => $f) { ?>
-            <a href=rooms.php?<?php echo build_query(['building' => $building, 'floor' => $floor, 'status' => $key, 'day' => $day, 'time' => $time]) ?>"
+            <a href="rooms.php?<?php echo build_query(['building' => $building, 'floor' => $floor, 'status' => $key, 'day' => $day, 'time' => $time]) ?>"
               class="filter-pill btn btn-sm rounded-pill fw-semibold px-3 d-inline-flex align-items-center gap-2 <?php echo $key == 'all' ? 'filter-all' : 'status-pill status-' . $key ?> <?php if ($key == $status) {
-                                                                                                                                                                                            echo 'active';
-                                                                                                                                                          } ?>">
+                                                                                                                                                                                              echo 'active';
+                                                                                                                                                                                            } ?>">
               <i data-lucide="<?php echo $f['icon'] ?>" width="16" height="16"></i><?php echo $f['label'] ?>
             </a>
           <?php } ?>
@@ -121,7 +121,7 @@ include __dir__ . "/../shared/layout/head.php";
     </main>
   </div>
 
-  <?php include __dir__ . "/../shared/layout/scripts.php"; ?>
+  <?php include __DIR__ . "/../shared/layout/scripts.php"; ?>
   <script>
     document.getElementById("search").addEventListener("input", function(e) {
       var q = e.target.value.toLowerCase().replace(/[\s-]/g, "");

@@ -1,9 +1,9 @@
 <?php
 session_start();
 date_default_timezone_set('Asia/Manila');
-include __dir__ . "/../shared/data/rooms.php";
-include __dir__ . "/../shared/auth/user.php";
-include __dir__ . "/../shared/layout/sidebar.php";
+include __DIR__ . "/../shared/data/rooms.php";
+include __DIR__ . "/../shared/auth/user.php";
+include __DIR__ . "/../shared/layout/sidebar.php";
 
 $escape = static fn($value) => htmlspecialchars((string)$value, ENT_QUOTES, 'UTF-8');
 $day_names = [1 => 'Monday', 2 => 'Tuesday', 3 => 'Wednesday', 4 => 'Thursday', 5 => 'Friday', 6 => 'Saturday', 7 => 'Sunday'];
@@ -162,7 +162,7 @@ foreach ($tl as $r) {
 if (!$timeline) $timeline[] = ['label' => 'No classes', 'status' => 'Free all day'];
 
 $title = $adding ? 'Add a Class' : 'Edit a Class';
-include __dir__ . "/../shared/layout/head.php";
+include __DIR__ . "/../shared/layout/head.php";
 ?>
 <style>
   .edit-main {
@@ -647,7 +647,7 @@ include __dir__ . "/../shared/layout/head.php";
       </div>
     </main>
   </div>
-  <?php include __dir__ . "/../shared/layout/scripts.php"; ?>
+  <?php include __DIR__ . "/../shared/layout/scripts.php"; ?>
   <script>
     var building = document.getElementById("building");
     var room = document.getElementById("room");

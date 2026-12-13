@@ -1,8 +1,8 @@
 <?php
 session_start();
-include __dir__ . "/../shared/data/rooms.php";
-include __dir__ . "/../shared/auth/user.php";
-include __dir__ . "/../shared/layout/sidebar.php";
+include __DIR__ . "/../shared/data/rooms.php";
+include __DIR__ . "/../shared/auth/user.php";
+include __DIR__ . "/../shared/layout/sidebar.php";
 
 $semesters = ['1st Semester 2026-2027', '2nd Semester 2026-2027'];
 
@@ -161,7 +161,7 @@ $reviewData = $_SESSION['schedule_review'] ?? ['filename' => ''];
 $conflictCount = count(array_filter($rows, static fn($row) => !empty($row['conflict'])));
 $addCount = count($rows) - $conflictCount;
 $title = $review ? "Review Upload" : "Add / Edit Schedule";
-include __dir__ . "/../shared/layout/head.php";
+include __DIR__ . "/../shared/layout/head.php";
 ?>
 
 <body class="page-bg">
@@ -244,7 +244,7 @@ include __dir__ . "/../shared/layout/head.php";
       <?php } ?>
     </main>
   </div>
-  <?php include __dir__ . "/../shared/layout/scripts.php"; ?>
+  <?php include __DIR__ . "/../shared/layout/scripts.php"; ?>
   <script>
     const zone = document.getElementById('drop-zone'),
       input = document.getElementById('schedule-file'),

@@ -1,7 +1,7 @@
 <?php
-include __dir__ . "/../shared/data/rooms.php";
-include __dir__ . "/../shared/auth/user.php";
-include __dir__ . "/../shared/layout/sidebar.php";
+include __DIR__ . "/../shared/data/rooms.php";
+include __DIR__ . "/../shared/auth/user.php";
+include __DIR__ . "/../shared/layout/sidebar.php";
 
 $notification_statuses = [
   'approved' => ['label' => 'Approved', 'icon' => 'circle-check-big', 'class' => 'status-available'],
@@ -13,7 +13,7 @@ $notification_statuses = [
 $notifications = $sample_notifications;
 
 $title = "Notifications";
-include __dir__ . "/../shared/layout/head.php";
+include __DIR__ . "/../shared/layout/head.php";
 ?>
 
 <body class="page-bg">
@@ -59,7 +59,7 @@ include __dir__ . "/../shared/layout/head.php";
     </main>
   </div>
 
-  <?php include __dir__ . "/../shared/layout/scripts.php"; ?>
+  <?php include __DIR__ . "/../shared/layout/scripts.php"; ?>
 </body>
 
 </html>

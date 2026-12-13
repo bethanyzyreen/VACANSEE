@@ -3,8 +3,8 @@ if (!in_array($_SERVER['REMOTE_ADDR'] ?? '', ['127.0.0.1', '::1'])) {
   exit('Localhost only.');
 }
 
-include "shared/core/db.php";
-include "shared/data/courses.php";
+include __DIR__ . "/shared/core/db.php";
+include __DIR__ . "/shared/data/courses.php";
 
 $semester = '1st Semester 2026-2027';
 $class_times = [['07:30', '09:00'], ['09:00', '10:30'], ['10:30', '12:00'], ['13:00', '14:30'], ['14:30', '16:00'], ['16:00', '17:30']];

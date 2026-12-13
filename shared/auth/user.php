@@ -8,14 +8,14 @@ $page = PAGE_PATH;
 $user = ["name" => "Guest", "role" => "guest", "label" => "View only"];
 
 if (isset($_SESSION["user_id"])) {
-    include_once __dir__ . "/../core/db.php";
+    include_once __DIR__ . "/../core/db.php";
     $stmt = $pdo->prepare("SELECT u.full_name, u.role, u.must_change_password, s.name AS section
     FROM users u LEFT JOIN sections s USING (section_id) WHERE u.user_id = ?");
     $stmt->execute([$_SESSION["user_id"]]);
     $account = $stmt->fetch();
 
     if ($account["must_change_password"]) {
-        header("Location: change_password.php");
+        header("Location: " . BASE_URL . "account/change_password.php");
         exit;
     }
 
@@ -25,7 +25,7 @@ if (isset($_SESSION["user_id"])) {
         $user["label"] .= " · " . $account["section"];
     }
 } else if ($page != "rooms.php" && $page != "rooms/room_details.php") {
-    header("Location: login.php");
+    header("Location: " . BASE_URL . "account/login.php");
     exit;
 }
 
@@ -45,6 +45,6 @@ $access = [
     "admin/records.php" => "admin",
 ];
 if (isset($access[$page]) && $access[$page] != $user["role"]) {
-    header("Location: rooms.php");
+    header("Location: " . BASE_URL . "rooms.php");
     exit;
 }
