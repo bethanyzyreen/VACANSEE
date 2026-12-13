@@ -9,7 +9,7 @@ include __DIR__ . "/shared/data/courses.php";
 $semester = '1st Semester 2026-2027';
 $class_times = [['07:30', '09:00'], ['09:00', '10:30'], ['10:30', '12:00'], ['13:00', '14:30'], ['14:30', '16:00'], ['16:00', '17:30']];
 
-$add_section = $pdo->prepare("SELECT add_section(?)");
+$add_section = $pdo->prepare("CALL add_section(?)");
 foreach (array_keys($course_subjects) as $course) {
   for ($year = 1; $year <= 4; $year++) {
     $add_section->execute(["$course $year-1"]);
@@ -26,7 +26,7 @@ $rooms = $pdo->query("SELECT classroom_id, code FROM classrooms c
   WHERE NOT EXISTS (SELECT 1 FROM class_schedules s WHERE s.classroom_id = c.classroom_id AND s.is_active)
   ORDER BY code")->fetchAll();
 
-$insert = $pdo->prepare("SELECT add_class_schedule(?, ?, ?, ?::int, ?::time, ?::time, ?, ?)");
+$insert = $pdo->prepare("CALL add_class_schedule(?, ?, ?, ?::int, ?::time, ?::time, ?, ?, NULL)");
 
 $added = 0;
 $error = '';
