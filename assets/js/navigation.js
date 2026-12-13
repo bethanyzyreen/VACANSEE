@@ -119,7 +119,9 @@
       form.dataset.nativeNavigation !== undefined ||
       (method === 'GET' && form.querySelector('input[type="file"]'))) return;
 
-    const url = new URL(form.action || location.href, location.href);
+    // read the attribute: an input named "action" hides the form.action property
+    const action = form.getAttribute('action');
+    const url = new URL(action || location.href, action ? document.baseURI : location.href);
     if (!isInternal(url)) return;
 
     const data = new FormData(form);

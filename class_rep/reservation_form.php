@@ -25,6 +25,18 @@ $section = $account['section'] ?? '';
 $subject = trim($_POST['subject'] ?? '');
 $purpose = trim($_POST['purpose'] ?? '');
 
+$room_options = array_column($rooms, 'code');
+if (($_SERVER['REQUEST_METHOD'] ?? '') != 'POST' && !isset($_GET['check']) && !in_array($room_code, $room_options, true)) {
+  $room_code = 'NB 101';
+}
+
+// subjects from the section's class schedule; every scheduled subject if it has none yet
+$subject_options = executeQuery("SELECT DISTINCT s.subject FROM class_schedules s JOIN sections sec ON sec.section_id = s.section_id
+  WHERE s.is_active AND sec.name = ? ORDER BY s.subject", [$section])->fetchAll(PDO::FETCH_COLUMN);
+if (!$subject_options) {
+  $subject_options = executeQuery("SELECT DISTINCT subject FROM class_schedules WHERE is_active ORDER BY subject")->fetchAll(PDO::FETCH_COLUMN);
+}
+
 $error = "";
 
 function slot_problem(string $room, string $date, string $start, string $end): string
@@ -58,6 +70,12 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') == 'POST') {
 
   if ($room_code == '' || $date_value == '' || $start_time == '' || $end_time == '' || $section == '' || $subject == '' || $purpose == '') {
     $error = "Please fill in all reservation fields.";
+  } elseif (!in_array($room_code, $room_options, true)) {
+    $error = "Please choose a room from the list.";
+  } elseif (!in_array($subject, $subject_options, true)) {
+    $error = "Please choose a subject from the list.";
+  } elseif (preg_match_all('/./su', $purpose) > 255) {
+    $error = "Purpose must be 255 characters or fewer.";
   } else {
     $error = slot_problem($room_code, $date_value, $start_time, $end_time);
   }
@@ -65,7 +83,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') == 'POST') {
   if ($error == "") {
     $day = date('Y-m-d', strtotime($date_value));
     try {
-        $pdo->prepare("SELECT create_reservation(?, ?, ?::date, ?::time, ?::time, ?, ?)")
+        $pdo->prepare("CALL create_reservation(?, ?, ?::date, ?::time, ?::time, ?, ?)")
           ->execute([$_SESSION['user_id'], str_replace(' ', '-', $room_code), $day, date('H:i', $start_ts), date('H:i', $end_ts), $subject, $purpose]);
 
         header("Location: reservation_confirmed.php?" . http_build_query([
@@ -122,8 +140,14 @@ include __DIR__ . "/../shared/layout/head.php";
               <div class="position-relative">
                 <i data-lucide="building-2" width="18" height="18"
                   class="field-icon position-absolute top-50 translate-middle-y ms-3 pe-none"></i>
-                <input type="text" id="room-input" name="room" class="form-control field-input"
-                  value="<?php echo htmlspecialchars($room_code) ?>" required>
+                <select id="room-input" name="room" class="form-select select-field" required>
+                  <option value="" disabled <?php if (!in_array($room_code, $room_options, true)) echo 'selected'; ?>>Select a room</option>
+                  <?php foreach ($room_options as $option) { ?>
+                    <option value="<?php echo htmlspecialchars($option) ?>" <?php if ($option === $room_code) echo 'selected'; ?>><?php echo htmlspecialchars($option) ?></option>
+                  <?php } ?>
+                </select>
+                <i data-lucide="chevron-down" width="18" height="18"
+                  class="select-chevron position-absolute top-50 translate-middle-y me-3 end-0 pe-none"></i>
               </div>
             </div>
 
@@ -178,14 +202,20 @@ include __DIR__ . "/../shared/layout/head.php";
               <div class="position-relative">
                 <i data-lucide="book-open" width="18" height="18"
                   class="field-icon position-absolute top-50 translate-middle-y ms-3 pe-none"></i>
-                <input type="text" id="subject-input" name="subject" class="form-control field-input"
-                  placeholder="Subject name" value="<?php echo htmlspecialchars($subject) ?>" required>
+                <select id="subject-input" name="subject" class="form-select select-field" required>
+                  <option value="" disabled <?php if (!in_array($subject, $subject_options, true)) echo 'selected'; ?>>Select a subject</option>
+                  <?php foreach ($subject_options as $option) { ?>
+                    <option value="<?php echo htmlspecialchars($option) ?>" <?php if ($option === $subject) echo 'selected'; ?>><?php echo htmlspecialchars($option) ?></option>
+                  <?php } ?>
+                </select>
+                <i data-lucide="chevron-down" width="18" height="18"
+                  class="select-chevron position-absolute top-50 translate-middle-y me-3 end-0 pe-none"></i>
               </div>
             </div>
 
             <div class="col-12">
               <label for="purpose-input" class="form-label fw-semibold mb-1">Purpose</label>
-              <textarea id="purpose-input" name="purpose" class="form-control" rows="3"
+              <textarea id="purpose-input" name="purpose" class="form-control" rows="3" maxlength="255"
                 placeholder="Why do you need the room?" required><?php echo htmlspecialchars($purpose) ?></textarea>
             </div>
           </div>

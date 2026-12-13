@@ -68,7 +68,7 @@ if ($is_post) {
 
   if (!$own) {
     $error = 'That class was not found in your section.';
-  } elseif ($id > 0 && ($_POST['action'] ?? '') === 'delete') {
+  } elseif ($id > 0 && ($_POST['step'] ?? '') === 'delete') {
     executeQuery("CALL delete_class_schedule(?::int, ?)", [$id, $_SESSION['user_id']]);
     header('Location: edit_class.php?deleted=1');
     exit;
@@ -601,7 +601,7 @@ include __DIR__ . "/../shared/layout/head.php";
               <label class="edit-field span-all" id="instructor_new_box" style="display:none">New instructor name<span class="input-with-icon"><i data-lucide="pencil" width="20" height="20"></i><input type="text" name="instructor_new" maxlength="100" placeholder="Type the new instructor"></span></label>
             </div>
           </section>
-          <div class="form-footer"><a href="class_president/add_schedule.php" class="btn btn-outline-brand fw-semibold px-4 d-inline-flex align-items-center justify-content-center gap-2"><i data-lucide="x" width="18" height="18"></i>Cancel</a><button type="submit" name="action" value="save" class="btn btn-brand text-white fw-semibold px-4"><?php echo $adding ? 'Add class' : 'Save changes' ?></button><?php if (!$adding) { ?><button type="submit" name="action" value="delete" formnovalidate onclick="return confirm('Delete this class from your schedule?')" class="btn btn-outline-danger fw-semibold px-4 me-auto" style="order:-1">Delete class</button><?php } ?></div>
+          <div class="form-footer"><a href="class_president/add_schedule.php" class="btn btn-outline-brand fw-semibold px-4 d-inline-flex align-items-center justify-content-center gap-2"><i data-lucide="x" width="18" height="18"></i>Cancel</a><button type="submit" name="step" value="save" class="btn btn-brand text-white fw-semibold px-4"><?php echo $adding ? 'Add class' : 'Save changes' ?></button><?php if (!$adding) { ?><button type="submit" name="step" value="delete" formnovalidate onclick="return confirm('Delete this class from your schedule?')" class="btn btn-outline-danger fw-semibold px-4 me-auto" style="order:-1">Delete class</button><?php } ?></div>
         </form>
 
         <aside class="room-schedule">

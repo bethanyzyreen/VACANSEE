@@ -77,13 +77,78 @@ function save_rows(PDO $pdo, array $rows, int $section_id, string $semester, boo
   return $rows;
 }
 
-if (isset($_GET['change']) || (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && ($_POST['action'] ?? '') === 'cancel')) {
+// up to 6 times of the same length when both the room and the section are free that day
+function free_slots(PDO $pdo, array $rows, int $i, int $section_id, string $semester): array
+{
+  $row = $rows[$i];
+  $start = strtotime($row['start']);
+  $end = strtotime($row['end']);
+  $dayNames = ['mon' => 1, 'tue' => 2, 'wed' => 3, 'thu' => 4, 'fri' => 5, 'sat' => 6, 'sun' => 7];
+  $day = $dayNames[substr(strtolower($row['day']), 0, 3)] ?? 0;
+  if (!$start || !$end || $end <= $start || !$day) return [];
+  $room = strtoupper(preg_replace('/[\s_]+/', '-', $row['room']));
+
+  $stmt = $pdo->prepare("
+    SELECT s.start_time, s.end_time FROM class_schedules s JOIN classrooms c USING (classroom_id)
+    WHERE s.is_active AND s.semester = ? AND s.day_of_week = ? AND (c.code = ? OR s.section_id = ?)
+    UNION ALL
+    SELECT r.start_time, r.end_time FROM reservations r JOIN classrooms c USING (classroom_id)
+    WHERE r.status = 'approved' AND c.code = ? AND r.reservation_date >= CURRENT_DATE
+      AND EXTRACT(ISODOW FROM r.reservation_date) = ?");
+  $stmt->execute([$semester, $day, $room, $section_id, $room, $day]);
+  $busy = [];
+  foreach ($stmt as $b) $busy[] = [strtotime($b['start_time']), strtotime($b['end_time'])];
+
+  // classes in this file that are ready to be added also take up time
+  foreach ($rows as $k => $other) {
+    if ($k === $i || !empty($other['conflict']) || ($dayNames[substr(strtolower($other['day']), 0, 3)] ?? 0) !== $day) continue;
+    $busy[] = [strtotime($other['start']), strtotime($other['end'])];
+  }
+
+  $slots = [];
+  $length = $end - $start;
+  for ($t = strtotime('07:30'); $t + $length <= strtotime('21:00') && count($slots) < 6; $t += 1800) {
+    foreach ($busy as [$from, $to]) {
+      if ($from < $t + $length && $to > $t) continue 2;
+    }
+    $slots[date('H:i', $t) . '|' . date('H:i', $t + $length)] = date('g:i A', $t) . ' – ' . date('g:i A', $t + $length);
+  }
+  return $slots;
+}
+
+if (isset($_GET['change']) || (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && ($_POST['step'] ?? '') === 'cancel')) {
   unset($_SESSION['schedule_review']);
   header('Location: add_schedule.php');
   exit;
 }
 
-if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && ($_POST['action'] ?? '') === 'confirm') {
+if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && ($_POST['step'] ?? '') === 'recheck' && !empty($_SESSION['schedule_review'])) {
+  $pending = $_SESSION['schedule_review'];
+  foreach ($_POST['fix'] ?? [] as $i => $fix) {
+    if (!isset($pending['rows'][$i])) continue;
+    if (!empty($fix['remove'])) {
+      unset($pending['rows'][$i]);
+      continue;
+    }
+    foreach (['day', 'room', 'subject'] as $key) {
+      if (trim($fix[$key] ?? '') !== '') $pending['rows'][$i][$key] = trim($fix[$key]);
+    }
+    foreach (['start', 'end'] as $key) {
+      if (strtotime($fix[$key] ?? '')) $pending['rows'][$i][$key] = date('g:i A', strtotime($fix[$key]));
+    }
+    // a suggested free time replaces the typed times
+    if (preg_match('/^(\d\d:\d\d)\|(\d\d:\d\d)$/', $fix['slot'] ?? '', $m)) {
+      $pending['rows'][$i]['start'] = date('g:i A', strtotime($m[1]));
+      $pending['rows'][$i]['end'] = date('g:i A', strtotime($m[2]));
+    }
+  }
+  $pending['rows'] = save_rows($pdo, array_values($pending['rows']), $section_id, $pending['semester'], false);
+  $_SESSION['schedule_review'] = $pending;
+  $left = count(array_filter($pending['rows'], static fn($r) => $r['conflict']));
+  $_SESSION['schedule_checked'] = $left ? "Checked again: $left class(es) still need attention." : "Checked again: all classes are ready to add.";
+  header('Location: add_schedule.php');
+  exit;
+} elseif (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && ($_POST['step'] ?? '') === 'confirm') {
   $pending = $_SESSION['schedule_review'] ?? null;
   if (!$pending || empty($pending['rows'])) {
     $error = "Your upload review expired. Please upload the schedule again.";
@@ -194,6 +259,9 @@ include __DIR__ . "/../shared/layout/head.php";
               <div class="text-muted-brand"><?php echo $escape($semester) ?> · <?php echo $escape($reviewData['filename'] ?? '') ?></div>
             </div><span class="badge rounded-pill bg-brand-soft text-brand align-self-start"><?php echo count($rows) ?> classes · <?php echo $conflictCount ?> conflict<?php echo $conflictCount === 1 ? '' : 's' ?></span>
           </div>
+          <?php if (!empty($_SESSION['schedule_checked'])) { ?>
+            <div class="alert alert-info py-2" role="status"><?php echo $escape($_SESSION['schedule_checked']) ?></div>
+          <?php unset($_SESSION['schedule_checked']); } ?>
           <div class="table-responsive">
             <table class="table align-middle">
               <thead>
@@ -206,21 +274,37 @@ include __DIR__ . "/../shared/layout/head.php";
                 </tr>
               </thead>
               <tbody>
-                <?php foreach ($rows as $row) { ?><tr>
+                <?php foreach ($rows as $i => $row) { ?><tr>
                     <td><?php echo $escape($row['start']) ?> – <?php echo $escape($row['end']) ?></td>
                     <td><?php echo $escape($row['day']) ?></td>
                     <td><?php echo $escape($row['subject']) ?></td>
                     <td><?php echo $escape($row['room']) ?></td>
                     <td><?php if (!empty($row['conflict'])) { ?><span class="badge text-bg-warning">Needs attention</span>
-                        <div class="small text-muted mt-1"><?php echo $escape($row['reason'] ?? 'Conflict detected') ?></div><?php } else { ?><span class="text-success fw-semibold">Ready</span><?php } ?>
+                        <div class="small text-muted mt-1"><?php echo $escape($row['reason'] ?? 'Conflict detected') ?></div>
+                        <div class="d-flex flex-wrap align-items-center gap-2 mt-2">
+                          <select name="fix[<?php echo $i ?>][day]" form="fix-form" class="form-select form-select-sm w-auto" aria-label="Day">
+                            <?php foreach (['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'] as $d) { ?><option <?php if (strncasecmp($d, $row['day'], 3) === 0) echo 'selected' ?>><?php echo $d ?></option><?php } ?>
+                          </select>
+                          <?php foreach (['start', 'end'] as $key) { ?><input type="time" name="fix[<?php echo $i ?>][<?php echo $key ?>]" form="fix-form" class="form-control form-control-sm w-auto" aria-label="<?php echo ucfirst($key) ?> time" value="<?php echo strtotime($row[$key]) ? date('H:i', strtotime($row[$key])) : '' ?>"><?php } ?>
+                          <select name="fix[<?php echo $i ?>][room]" form="fix-form" class="form-select form-select-sm w-auto" aria-label="Room">
+                            <?php foreach ($rooms as $r) { ?><option <?php if (strcasecmp($r['code'], preg_replace('/[-_\s]+/', ' ', $row['room'])) === 0) echo 'selected' ?>><?php echo $escape($r['code']) ?></option><?php } ?>
+                          </select>
+                          <?php if ($row['subject'] === '') { ?><input type="text" name="fix[<?php echo $i ?>][subject]" form="fix-form" class="form-control form-control-sm w-auto" placeholder="Subject" maxlength="100"><?php } ?>
+                          <select name="fix[<?php echo $i ?>][slot]" form="fix-form" class="form-select form-select-sm w-auto" aria-label="Free times">
+                            <option value="">Or pick a free time…</option>
+                            <?php foreach (free_slots($pdo, $rows, $i, $section_id, $semester) as $value => $label) { ?><option value="<?php echo $value ?>"><?php echo $label ?></option><?php } ?>
+                          </select>
+                          <label class="small"><input type="checkbox" name="fix[<?php echo $i ?>][remove]" value="1" form="fix-form"> Remove</label>
+                        </div><?php } else { ?><span class="text-success fw-semibold">Ready</span><?php } ?>
                     </td>
                   </tr><?php } ?>
               </tbody>
             </table>
           </div>
           <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 pt-2"><a href="class_president/add_schedule.php?change=1" class="btn btn-outline-brand px-4" onclick="document.getElementById('cancel-review').requestSubmit(); return false;">Choose another file</a>
-            <form id="cancel-review" method="post" action="class_president/add_schedule.php"><input type="hidden" name="action" value="cancel"></form>
-            <form method="post"><input type="hidden" name="action" value="confirm"><button class="btn btn-brand text-white fw-semibold px-4" type="submit">Add <?php echo $addCount ?> classes to schedule</button></form>
+            <form id="cancel-review" method="post" action="class_president/add_schedule.php"><input type="hidden" name="step" value="cancel"></form>
+            <?php if ($conflictCount) { ?><form id="fix-form" method="post" class="ms-auto"><input type="hidden" name="step" value="recheck"><button class="btn btn-outline-brand fw-semibold px-4" type="submit">Apply changes</button></form><?php } ?>
+            <form method="post"><input type="hidden" name="step" value="confirm"><button class="btn btn-brand text-white fw-semibold px-4" type="submit" <?php if (!$addCount) echo 'disabled' ?>>Add <?php echo $addCount ?> classes to schedule</button></form>
           </div>
         </div>
       <?php } ?>
