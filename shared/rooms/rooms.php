@@ -74,7 +74,7 @@ include "shared/layout/head.php";
       <div class="d-flex justify-content-center flex-wrap gap-3 mb-3">
         <?php foreach ($floors as $n) { ?>
           <a href="?<?php echo build_query(['building' => $building, 'floor' => $n, 'status' => $status, 'day' => $day, 'time' => $time]) ?>"
-            class="btn fw-semibold px-4 py-2 <?php echo $n == $floor ? 'bg-brand-solid text-white' : 'bg-brand-soft text-brand' ?>"><?php echo $ordinals[$n] ?> Floor</a>
+            class="btn floor-btn fw-semibold px-4 py-2 <?php echo $n == $floor ? 'bg-brand-solid text-white' : 'bg-brand-soft text-brand' ?>"><?php echo $ordinals[$n] ?> Floor</a>
         <?php } ?>
       </div>
 
@@ -103,10 +103,9 @@ include "shared/layout/head.php";
       </div>
 
 
-      <div class="room-grid row row-cols-1 row-cols-md-2 row-cols-xl-3 g-3 flex-grow-1">
-        <?php foreach ($shown as $room) {
-          render_room_card($room, $statuses, $room['building'] == $building && $room['floor'] == $floor);
-        } ?>
+      <div class="room-grid row row-cols-1 row-cols-md-2 row-cols-xl-3 g-3"> <?php foreach ($shown as $room) {
+                                                                                render_room_card($room, $statuses, $room['building'] == $building && $room['floor'] == $floor);
+                                                                              } ?>
       </div>
       <div id="no-rooms" class="d-none text-center text-muted-brand py-5">No rooms found.</div>
     </main>

@@ -3,7 +3,7 @@ session_start();
 $error = "";
 
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
-  include "shared/core/db.php";
+  include_once "shared/core/db.php";
 
   $stmt = $pdo->prepare("SELECT * FROM users WHERE user_id = ?");
   $stmt->execute([strtoupper(trim($_POST["user_id"]))]);

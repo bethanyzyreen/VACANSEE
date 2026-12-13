@@ -7,7 +7,7 @@ if (!isset($_SESSION["user_id"])) {
 $error = "";
 
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
-    include "shared/core/db.php";
+    include_once "shared/core/db.php";
     $password = $_POST["password"];
 
     $stmt = $pdo->prepare("SELECT password_hash FROM users WHERE user_id = ?");

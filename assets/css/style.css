@@ -882,3 +882,36 @@ textarea.form-control {
     visibility: hidden;
   }
 }
+
+.floor-btn.bg-brand-solid:hover,
+.floor-btn.bg-brand-solid:active {
+  background: var(--brand);
+  border-color: transparent;
+}
+
+.floor-btn.bg-brand-soft:hover,
+.floor-btn.bg-brand-soft:active {
+  background: var(--brand-soft);
+  color: var(--brand);
+  border-color: transparent;
+}
+
+.filter-pill.status-pill:hover,
+.filter-pill.status-pill:active {
+  background: var(--status-soft);
+  color: var(--status-text);
+  border-color: var(--status-pill-border);
+}
+
+.filter-pill.filter-all:hover,
+.filter-pill.filter-all:active {
+  background: #fff;
+  color: var(--brand);
+  border-color: var(--brand);
+}
+
+.filter-pill.filter-all.active:hover,
+.filter-pill.filter-all.active:active {
+  background: var(--brand);
+  color: #fff;
+}
