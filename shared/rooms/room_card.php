@@ -20,11 +20,11 @@ function render_room_card(array $room, array $statuses, bool $here = true, ?arra
       <div class="small mb-2">
         <i data-lucide="clock" width="18" height="18"></i> <?php echo htmlspecialchars($room['note']) ?>
       </div>
-      <a href="room_details.php?room=<?php echo urlencode($room['code']) ?>" class="small fw-semibold text-decoration-none stretched-link">
+      <a href="rooms/room_details.php?room=<?php echo urlencode($room['code']) ?>" class="small fw-semibold text-decoration-none stretched-link">
         View schedule <i data-lucide="arrow-right" width="16" height="16"></i>
       </a>
       <?php if ($reserve && ($status == 'available' || $status == 'cancelled')) { ?>
-        <a href="reservation_form.php?<?php echo htmlspecialchars(http_build_query(['room' => $room['code']] + $reserve)) ?>"
+        <a href="class_rep/reservation_form.php?<?php echo htmlspecialchars(http_build_query(['room' => $room['code']] + $reserve)) ?>"
           class="btn btn-brand text-white fw-semibold mt-3 px-4 position-relative z-2">
           <i data-lucide="calendar-plus" width="18" height="18"></i> Reserve
         </a>

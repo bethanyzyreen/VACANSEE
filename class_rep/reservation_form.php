@@ -1,7 +1,7 @@
 <?php
-include "shared/data/rooms.php";
-include "shared/auth/user.php";
-include "shared/layout/sidebar.php";
+include __dir__ . "/../shared/data/rooms.php";
+include __dir__ . "/../shared/auth/user.php";
+include __dir__ . "/../shared/layout/sidebar.php";
 
 $room_code = trim($_POST['room'] ?? ($_GET['room'] ?? 'NB 101'));
 if ($room_code == '') {
@@ -48,7 +48,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') == 'POST') {
 }
 
 $title = "Reservation Form";
-include "shared/layout/head.php";
+include __dir__ . "/../shared/layout/head.php";
 ?>
 
 <body class="page-bg">
@@ -56,7 +56,7 @@ include "shared/layout/head.php";
     <?php render_sidebar($buildings, $rooms, $building, $user); ?>
 
     <main class="flex-grow-1 d-flex flex-column justify-content-center px-4 px-lg-5 py-4">
-      <a href="room_details.php?room=<?php echo urlencode($room_code) ?>"
+      <a href="rooms/room_details.php?room=<?php echo urlencode($room_code) ?>"
         class="d-inline-flex align-items-center gap-2 text-decoration-none fw-semibold small mb-2">
         <i data-lucide="arrow-left" width="16" height="16"></i>Back to Room <?php echo htmlspecialchars($room_code) ?>
       </a>
@@ -169,7 +169,7 @@ include "shared/layout/head.php";
           <hr class="my-3">
 
           <div class="d-flex justify-content-end gap-3">
-            <a href="room_details.php?room=<?php echo urlencode($room_code) ?>"
+            <a href="rooms/room_details.php?room=<?php echo urlencode($room_code) ?>"
               class="btn btn-outline-brand fw-semibold px-4 d-inline-flex align-items-center justify-content-center gap-2">
               <i data-lucide="x" width="18" height="18"></i>Cancel
             </a>
@@ -183,7 +183,7 @@ include "shared/layout/head.php";
     </main>
   </div>
 
-  <?php include "shared/layout/scripts.php"; ?>
+  <?php include __dir__ . "/../shared/layout/scripts.php"; ?>
   <script>
     function toIsoDate(text) {
       var d = new Date(text);

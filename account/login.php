@@ -3,7 +3,7 @@ session_start();
 $error = "";
 
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
-  include_once "shared/core/db.php";
+  include_once __dir__ . "/../core/db.php";
 
   $stmt = $pdo->prepare("SELECT * FROM users WHERE user_id = ?");
   $stmt->execute([strtoupper(trim($_POST["user_id"]))]);
@@ -19,7 +19,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     if ($account["must_change_password"]) {
       header("Location: change_password.php");
     } else {
-      header("Location: " . ($account["role"] == "admin" ? "admin_dashboard.php" : "rooms.php"));
+      header("Location: " . ($account["role"] == "admin" ? "/admin/admin_dashboard.php" : "/rooms.php"));
     }
     exit;
   }
@@ -28,7 +28,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 }
 
 $title = "Log In";
-include "shared/layout/head.php";
+include __dir__ . "/../shared/layout/head.php";
 ?>
 
 <body>
@@ -107,7 +107,7 @@ include "shared/layout/head.php";
     </aside>
   </div>
 
-  <?php include "shared/layout/scripts.php"; ?>
+  <?php include __dir__ . "/../shared/layout/scripts.php"; ?>
 </body>
 
 </html>

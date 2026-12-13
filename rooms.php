@@ -1,2 +1,2 @@
 <?php
-include "shared/rooms/rooms.php";
+include "rooms/room_list.php";

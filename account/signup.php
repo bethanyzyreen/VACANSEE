@@ -7,7 +7,7 @@ exit;
 <?php
 $error = "";
 $title = "Sign Up";
-include "shared/layout/head.php";
+include __dir__ . "/../shared/layout/head.php";
 ?>
 
 <body>
@@ -97,7 +97,7 @@ include "shared/layout/head.php";
 
       <div class="text-center mt-3">
         Already have an account?
-        <a href="login.php" class="fw-bold text-decoration-none">Log in</a>
+        <a href="account/login.php" class="fw-bold text-decoration-none">Log in</a>
       </div>
     </div>
     <span class="wave-gap d-none d-md-block flex-shrink-0"></span>
@@ -109,7 +109,7 @@ include "shared/layout/head.php";
     </aside>
   </div>
 
-<?php include "shared/layout/scripts.php"; ?>
+<?php include __dir__ . "/../shared/layout/scripts.php"; ?>
 </body>
 
 </html> */

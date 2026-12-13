@@ -1,7 +1,7 @@
 <?php
-include "shared/data/rooms.php";
-include "shared/auth/user.php";
-include "shared/layout/sidebar.php";
+include __dir__ . "/../shared/data/rooms.php";
+include __dir__ . "/../shared/auth/user.php";
+include __dir__ . "/../shared/layout/sidebar.php";
 
 $room_code = trim($_GET['room'] ?? 'NB 101');
 $room = $rooms[0];
@@ -28,7 +28,7 @@ $date_display = date('l, M j, Y', strtotime($date));
 $schedule = load_room_schedule($pdo, $room_code, $date);
 
 $title = "Room " . $room_code;
-include "shared/layout/head.php";
+include __dir__ . "/../shared/layout/head.php";
 ?>
 
 <body class="page-bg">
@@ -83,12 +83,12 @@ include "shared/layout/head.php";
                 $day = date('M j, Y', strtotime($date));
 
                 if (($slot['status'] == 'available' || $slot['status'] == 'cancelled') && strtotime("$date $slot[start]") > time()) { ?>
-                  <a href="reservation_form.php?<?php echo http_build_query(['room' => $room_code, 'date' => $day, 'start_time' => date('g:i A', strtotime($slot['start'])), 'end_time' => date('g:i A', strtotime($slot['end']))]) ?>"
+                  <a href="class_rep/reservation_form.php?<?php echo http_build_query(['room' => $room_code, 'date' => $day, 'start_time' => date('g:i A', strtotime($slot['start'])), 'end_time' => date('g:i A', strtotime($slot['end']))]) ?>"
                     class="btn btn-brand text-white fw-semibold w-100 d-inline-flex align-items-center justify-content-center gap-2">
                     <i data-lucide="calendar-plus" width="18" height="18"></i>Reserve
                   </a>
                 <?php } else if ($slot['status'] == 'unavailable' && $slot['section'] == $account['section'] && strtotime("$date $slot[class_start]") > time()) { ?>
-                  <a href="report_cancellation.php?<?php echo http_build_query(['room' => $room_code, 'date' => $day, 'time' => slot_label($slot['class_start'], $slot['class_end'])]) ?>"
+                  <a href="class_rep/report_cancellation.php?<?php echo http_build_query(['room' => $room_code, 'date' => $day, 'time' => slot_label($slot['class_start'], $slot['class_end'])]) ?>"
                     class="btn btn-outline-brand fw-semibold w-100 d-inline-flex align-items-center justify-content-center gap-2">
                     <i data-lucide="flag" width="18" height="18"></i>Report cancellation
                   </a>
@@ -101,7 +101,7 @@ include "shared/layout/head.php";
     </main>
   </div>
 
-  <?php include "shared/layout/scripts.php"; ?>
+  <?php include __dir__ . "/../shared/layout/scripts.php"; ?>
 </body>
 
 </html>

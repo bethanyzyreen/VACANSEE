@@ -1,8 +1,8 @@
 <?php
 session_start();
-include "shared/data/rooms.php";
-include "shared/auth/user.php";
-include "shared/layout/sidebar.php";
+include __dir__ . "/../shared/data/rooms.php";
+include __dir__ . "/../shared/auth/user.php";
+include __dir__ . "/../shared/layout/sidebar.php";
 
 $sample_reports = [
   ['room' => 'NB 105', 'date' => 'Dec 7', 'time' => '1:00 – 2:30', 'section' => 'BSIT 3-1', 'reason' => 'Instructor absent'],
@@ -42,7 +42,7 @@ $notice = $_SESSION['cancellation_reports_notice'] ?? '';
 unset($_SESSION['cancellation_reports_notice']);
 $escape = static fn($value) => htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
 $title = 'Cancellation Reports';
-include "shared/layout/head.php";
+include __dir__ . "/../shared/layout/head.php";
 ?>
 
 <body class="page-bg">
@@ -110,7 +110,7 @@ include "shared/layout/head.php";
     </main>
   </div>
 
-  <?php include "shared/layout/scripts.php"; ?>
+  <?php include __dir__ . "/../shared/layout/scripts.php"; ?>
   <?php if ($notice !== '') { ?>
     <script>
       bootstrap.Toast.getOrCreateInstance(document.getElementById('cancellation-report-toast'), {

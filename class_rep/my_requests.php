@@ -1,7 +1,7 @@
 <?php
-include "shared/data/rooms.php";
-include "shared/auth/user.php";
-include "shared/layout/sidebar.php";
+include __dir__ . "/../shared/data/rooms.php";
+include __dir__ . "/../shared/auth/user.php";
+include __dir__ . "/../shared/layout/sidebar.php";
 
 $request_statuses = [
   'approved' => ['label' => 'Approved', 'icon' => 'circle-check-big', 'class' => 'status-available'],
@@ -24,7 +24,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') == 'POST' && isset($_POST['withdraw_index
 }
 
 $title = "My Requests";
-include "shared/layout/head.php";
+include __dir__ . "/../shared/layout/head.php";
 ?>
 
 <body class="page-bg">
@@ -96,7 +96,7 @@ include "shared/layout/head.php";
     </main>
   </div>
 
-  <?php include "shared/layout/scripts.php"; ?>
+  <?php include __dir__ . "/../shared/layout/scripts.php"; ?>
 </body>
 
 </html>

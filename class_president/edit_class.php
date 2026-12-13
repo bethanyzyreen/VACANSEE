@@ -1,9 +1,9 @@
 <?php
 session_start();
 date_default_timezone_set('Asia/Manila');
-include "shared/data/rooms.php";
-include "shared/auth/user.php";
-include "shared/layout/sidebar.php";
+include __dir__ . "/../shared/data/rooms.php";
+include __dir__ . "/../shared/auth/user.php";
+include __dir__ . "/../shared/layout/sidebar.php";
 
 $escape = static fn($value) => htmlspecialchars((string)$value, ENT_QUOTES, 'UTF-8');
 $day_names = [1 => 'Monday', 2 => 'Tuesday', 3 => 'Wednesday', 4 => 'Thursday', 5 => 'Friday', 6 => 'Saturday', 7 => 'Sunday'];
@@ -162,7 +162,7 @@ foreach ($tl as $r) {
 if (!$timeline) $timeline[] = ['label' => 'No classes', 'status' => 'Free all day'];
 
 $title = $adding ? 'Add a Class' : 'Edit a Class';
-include "shared/layout/head.php";
+include __dir__ . "/../shared/layout/head.php";
 ?>
 <style>
   .edit-main {
@@ -554,7 +554,7 @@ include "shared/layout/head.php";
   <div class="d-flex flex-column flex-lg-row min-vh-100">
     <?php render_sidebar($buildings, $rooms, '', $user, '', 'schedule'); ?>
     <main class="edit-main flex-grow-1 px-4 px-lg-5 pt-2 pt-lg-5">
-      <a href="add_schedule.php" class="d-inline-flex align-items-center gap-2 text-decoration-none fw-semibold small"><i data-lucide="arrow-left" width="16" height="16"></i>Back to Add / Edit Schedule</a>
+      <a href="class_president/add_schedule.php" class="d-inline-flex align-items-center gap-2 text-decoration-none fw-semibold small"><i data-lucide="arrow-left" width="16" height="16"></i>Back to Add / Edit Schedule</a>
       <header class="edit-heading">
         <h1><?php echo $adding ? 'Add a Class' : 'Edit a Class' ?></h1>
         <p>Class president only · <?php echo $escape($current['section']) ?></p>
@@ -566,7 +566,7 @@ include "shared/layout/head.php";
         <form method="post" class="edit-form">
           <input type="hidden" name="class_id" value="<?php echo $current['id'] ?>">
           <label class="edit-field">Class to edit<span class="input-with-icon"><i data-lucide="book-open" width="20" height="20"></i>
-              <select onchange="window.vacanseeNavigate('edit_class.php?class=' + encodeURIComponent(this.value))">
+              <select onchange="window.vacanseeNavigate('class_president/edit_class.php?class=' + encodeURIComponent(this.value))">
                 <option value="new" <?php echo $adding ? 'selected' : '' ?>>+ Add a new class</option>
                 <?php foreach ($classes as $c) {
                   $v = $view($c); ?>
@@ -630,7 +630,7 @@ include "shared/layout/head.php";
               <label class="edit-field span-all" id="instructor_new_box" style="display:none">New instructor name<span class="input-with-icon"><i data-lucide="pencil" width="20" height="20"></i><input type="text" name="instructor_new" maxlength="100" placeholder="Type the new instructor"></span></label>
             </div>
           </section>
-          <div class="form-footer"><a href="add_schedule.php" class="btn btn-outline-brand fw-semibold px-4 d-inline-flex align-items-center justify-content-center gap-2"><i data-lucide="x" width="18" height="18"></i>Cancel</a><button type="submit" name="action" value="save" class="btn btn-brand text-white fw-semibold px-4"><?php echo $adding ? 'Add class' : 'Save changes' ?></button><?php if (!$adding) { ?><button type="submit" name="action" value="delete" formnovalidate onclick="return confirm('Delete this class from your schedule?')" class="btn btn-outline-danger fw-semibold px-4 me-auto" style="order:-1">Delete class</button><?php } ?></div>
+          <div class="form-footer"><a href="class_president/add_schedule.php" class="btn btn-outline-brand fw-semibold px-4 d-inline-flex align-items-center justify-content-center gap-2"><i data-lucide="x" width="18" height="18"></i>Cancel</a><button type="submit" name="action" value="save" class="btn btn-brand text-white fw-semibold px-4"><?php echo $adding ? 'Add class' : 'Save changes' ?></button><?php if (!$adding) { ?><button type="submit" name="action" value="delete" formnovalidate onclick="return confirm('Delete this class from your schedule?')" class="btn btn-outline-danger fw-semibold px-4 me-auto" style="order:-1">Delete class</button><?php } ?></div>
         </form>
 
         <aside class="room-schedule">
@@ -647,7 +647,7 @@ include "shared/layout/head.php";
       </div>
     </main>
   </div>
-  <?php include "shared/layout/scripts.php"; ?>
+  <?php include __dir__ . "/../shared/layout/scripts.php"; ?>
   <script>
     var building = document.getElementById("building");
     var room = document.getElementById("room");

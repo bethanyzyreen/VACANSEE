@@ -1,7 +1,9 @@
+<?php include_once __DIR__ . "/../core/paths.php"; ?>
 <!doctype html>
 <html lang="en">
 
 <head>
+  <base href="<?php echo BASE_URL ?>">
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title><?php echo htmlspecialchars($title) ?> | Vacansee</title>

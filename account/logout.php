@@ -13,7 +13,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 }
 
 $title = "Log out";
-include "shared/layout/head.php";
+include __dir__ . "/../shared/layout/head.php";
 ?>
 
 <body class="bg-brand min-vh-100 d-flex align-items-center justify-content-center p-4">
@@ -45,7 +45,7 @@ include "shared/layout/head.php";
     </div>
   </div>
 
-  <?php include "shared/layout/scripts.php"; ?>
+  <?php include __dir__ . "/../shared/layout/scripts.php"; ?>
 </body>
 
 </html>

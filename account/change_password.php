@@ -7,7 +7,7 @@ if (!isset($_SESSION["user_id"])) {
 $error = "";
 
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
-    include_once "shared/core/db.php";
+    include_once __dir__ . "/../core/db.php";
     $password = $_POST["password"];
 
     $stmt = $pdo->prepare("SELECT password_hash FROM users WHERE user_id = ?");
@@ -23,13 +23,13 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         $stmt = $pdo->prepare("UPDATE users SET password_hash = ?, must_change_password = FALSE WHERE user_id = ?");
         $stmt->execute([password_hash($password, PASSWORD_DEFAULT), $_SESSION["user_id"]]);
         $_SESSION["must_change_password"] = false;
-        header("Location: " . ($_SESSION["role"] == "admin" ? "admin_dashboard.php" : "rooms.php"));
+        header("Location: " . ($_SESSION["role"] == "admin" ? "/admin/admin_dashboard.php" : "/rooms.php"));
         exit;
     }
 }
 
 $title = "Change Password";
-include "shared/layout/head.php";
+include __dir__ . "/../shared/layout/head.php";
 ?>
 
 <body>
@@ -98,7 +98,7 @@ include "shared/layout/head.php";
         </aside>
     </div>
 
-    <?php include "shared/layout/scripts.php"; ?>
+    <?php include __dir__ . "/../shared/layout/scripts.php"; ?>
 </body>
 
 </html>

@@ -1,8 +1,8 @@
 <?php
 session_start();
-include "shared/data/rooms.php";
-include "shared/auth/user.php";
-include "shared/layout/sidebar.php";
+include __dir__ . "/../shared/data/rooms.php";
+include __dir__ . "/../shared/auth/user.php";
+include __dir__ . "/../shared/layout/sidebar.php";
 
 $semesters = ['1st Semester 2026-2027', '2nd Semester 2026-2027'];
 
@@ -161,7 +161,7 @@ $reviewData = $_SESSION['schedule_review'] ?? ['filename' => ''];
 $conflictCount = count(array_filter($rows, static fn($row) => !empty($row['conflict'])));
 $addCount = count($rows) - $conflictCount;
 $title = $review ? "Review Upload" : "Add / Edit Schedule";
-include "shared/layout/head.php";
+include __dir__ . "/../shared/layout/head.php";
 ?>
 
 <body class="page-bg">
@@ -175,11 +175,11 @@ include "shared/layout/head.php";
             <h1 class="page-title fw-bold text-brand mb-0">Add / Edit Schedule</h1>
             <div class="text-muted-brand">Only the class president can add or edit the section schedule</div>
           </div>
-          <a href="edit_class.php?class=new" class="btn btn-brand text-white fw-semibold px-4 d-inline-flex align-items-center">Add a class</a>
-          <a href="edit_class.php" class="btn btn-withdraw fw-semibold px-4 d-inline-flex align-items-center">Edit a class</a>
+          <a href="class_president/edit_class.php?class=new" class="btn btn-brand text-white fw-semibold px-4 d-inline-flex align-items-center">Add a class</a>
+          <a href="class_president/edit_class.php" class="btn btn-withdraw fw-semibold px-4 d-inline-flex align-items-center">Edit a class</a>
         </div>
       <?php } else { ?>
-        <a href="add_schedule.php" class="d-inline-flex align-items-center gap-2 text-decoration-none fw-semibold small mb-3"><i data-lucide="arrow-left" width="16" height="16"></i>Back to Add / Edit Schedule</a>
+        <a href="class_president/add_schedule.php" class="d-inline-flex align-items-center gap-2 text-decoration-none fw-semibold small mb-3"><i data-lucide="arrow-left" width="16" height="16"></i>Back to Add / Edit Schedule</a>
         <div class="d-flex align-items-center gap-3 mb-4">
           <div class="bg-brand-soft text-brand rounded-4 d-flex align-items-center justify-content-center icon-lg"><i data-lucide="upload" width="25" height="25"></i></div>
           <div>
@@ -236,15 +236,15 @@ include "shared/layout/head.php";
               </tbody>
             </table>
           </div>
-          <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 pt-2"><a href="add_schedule.php?change=1" class="btn btn-outline-brand px-4" onclick="document.getElementById('cancel-review').requestSubmit(); return false;">Choose another file</a>
-            <form id="cancel-review" method="post" action="add_schedule.php?clear=1"><input type="hidden" name="action" value="cancel"></form>
+          <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 pt-2"><a href="class_president/add_schedule.php?change=1" class="btn btn-outline-brand px-4" onclick="document.getElementById('cancel-review').requestSubmit(); return false;">Choose another file</a>
+            <form id="cancel-review" method="post" action="class_president/add_schedule.php?clear=1"><input type="hidden" name="action" value="cancel"></form>
             <form method="post"><input type="hidden" name="action" value="confirm"><button class="btn btn-brand text-white fw-semibold px-4" type="submit">Add <?php echo $addCount ?> classes to schedule</button></form>
           </div>
         </div>
       <?php } ?>
     </main>
   </div>
-  <?php include "shared/layout/scripts.php"; ?>
+  <?php include __dir__ . "/../shared/layout/scripts.php"; ?>
   <script>
     const zone = document.getElementById('drop-zone'),
       input = document.getElementById('schedule-file'),

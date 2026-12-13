@@ -1,5 +1,5 @@
 <?php
-include "shared/auth/user.php"; 
+include __dir__ . "/../shared/auth/user.php"; 
 
 $room = trim($_GET['room'] ?? 'NB 101');
 $date = trim($_GET['date'] ?? 'Dec 8');
@@ -14,7 +14,7 @@ if (preg_match('/^(\d{1,2}:\d{2})\s*(AM|PM)$/i', $start_time, $s) && preg_match(
 }
 
 $title = "Reservation Confirmed";
-include "shared/layout/head.php"; 
+include __dir__ . "/../shared/layout/head.php"; 
 ?>
 
 <body class="bg-brand min-vh-100 d-flex align-items-center justify-content-center p-4">
@@ -43,14 +43,14 @@ include "shared/layout/head.php";
         class="btn btn-outline-brand fw-semibold px-4 d-inline-flex align-items-center justify-content-center gap-2">
         <i data-lucide="door-open" width="18" height="18" class="text-brand"></i>Back to rooms
       </a>
-      <a href="my_requests.php"
+      <a href="class_rep/my_requests.php"
         class="btn btn-brand text-white fw-semibold px-4 d-inline-flex align-items-center justify-content-center gap-2">
         <i data-lucide="clipboard-list" width="18" height="18"></i>View my requests
       </a>
     </div>
   </div>
 
-  <?php include "shared/layout/scripts.php"; ?>
+  <?php include __dir__ . "/../shared/layout/scripts.php"; ?>
 </body>
 
 </html>
