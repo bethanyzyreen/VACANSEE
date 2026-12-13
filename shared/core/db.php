@@ -1,22 +1,22 @@
 <?php
-$host = 'localhost';
-$port = 5432;
-$dbname = 'VACANSEE';
-$user = 'postgres';
-$password = '111322';
+$env = parse_ini_file(__DIR__ . '/../../.env', false, INI_SCANNER_RAW);
+if ($env === false) {
+    die('Missing configuration.');
+}
 
 try {
     $pdo = new PDO(
-        "pgsql:host=$host;port=$port;dbname=$dbname",
-        $user,
-        $password,
+        "pgsql:host={$env['DB_HOST']};port={$env['DB_PORT']};dbname={$env['DB_NAME']}",
+        $env['DB_USER'],
+        $env['DB_PASSWORD'],
         [
             PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
             PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC
         ]
     );
 } catch (PDOException $e) {
-    die('Connection failed: ' . htmlspecialchars($e->getMessage()));
+    error_log($e->getMessage());
+    die('Database connection failed.');
 }
 
 function executeQuery(string $query, array $params = [])
@@ -28,6 +28,7 @@ function executeQuery(string $query, array $params = [])
         $stmt->execute($params);
         return $stmt;
     } catch (PDOException $e) {
-        die('Query failed: ' . htmlspecialchars($e->getMessage()));
+        error_log($e->getMessage());
+        die('Something went wrong. Please try again.');
     }
 }
