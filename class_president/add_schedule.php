@@ -39,7 +39,7 @@ function save_rows(PDO $pdo, array $rows, int $section_id, string $semester, boo
     'sun' => 7
   ];
   $room_ids = $pdo->query("SELECT code, classroom_id FROM classrooms")->fetchAll(PDO::FETCH_KEY_PAIR);
-  $insert = $pdo->prepare("SELECT add_class_schedule(?, ?, ?, ?::int, ?::time, ?::time, ?, ?)");
+  $insert = $pdo->prepare("CALL add_class_schedule(?, ?, ?, ?::int, ?::time, ?::time, ?, ?, NULL)");
 
   $pdo->beginTransaction();
   foreach ($rows as &$row) {
@@ -92,7 +92,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && ($_POST['action'] ?? '') ==
     $conflicts = count(array_filter($rows, static fn($r) => $r['conflict']));
     $saved = count($rows) - $conflicts;
 
-    executeQuery("SELECT record_schedule_upload(?, ?, ?::int, ?::int)", [$_SESSION['user_id'], $section, $saved, $conflicts]);
+    executeQuery("CALL record_schedule_upload(?, ?, ?::int, ?::int)", [$_SESSION['user_id'], $section, $saved, $conflicts]);
 
     $_SESSION['schedule_added'] = ['section' => $section, 'semester' => $pending['semester'], 'count' => $saved, 'conflicts' => $conflicts];
     unset($_SESSION['schedule_review']);

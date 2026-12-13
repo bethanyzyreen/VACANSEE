@@ -8,7 +8,7 @@ $me = executeQuery("SELECT section_id FROM users WHERE user_id = ?", [$_SESSION[
 if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && isset($_POST['reservation_id'], $_POST['decision'])) {
   if ($_POST['decision'] === 'cancelled') {
     $result = executeQuery(
-      "SELECT president_cancel_reservation(?::int, ?, ?::timestamp)",
+      "CALL president_cancel_reservation(?::int, ?, ?::timestamp, NULL)",
       [(int) $_POST['reservation_id'], $_SESSION['user_id'], date('Y-m-d H:i:s')]
     )->fetchColumn();
     if ($result) {
@@ -23,7 +23,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && isset($_POST['report_index'
   && in_array($_POST['decision'], ['confirmed', 'rejected'], true)
 ) {
   $result = executeQuery(
-    "SELECT decide_cancellation_report(?::int, ?, ?)",
+    "CALL decide_cancellation_report(?::int, ?, ?, NULL)",
     [(int) $_POST['report_index'], $_SESSION['user_id'], $_POST['decision']]
   )->fetchColumn();
   if ($result) {

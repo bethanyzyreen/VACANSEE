@@ -20,7 +20,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     } else if (password_verify($password, $stmt->fetchColumn())) {
         $error = "Use a password different from your current one.";
     } else {
-        $stmt = $pdo->prepare("SELECT change_password(?, ?)");
+        $stmt = $pdo->prepare("CALL change_password(?, ?)");
         $stmt->execute([$_SESSION["user_id"], password_hash($password, PASSWORD_DEFAULT)]);
         header("Location: " . ($_SESSION["role"] == "admin" ? "../admin/admin_dashboard.php" : "../rooms.php"));
         exit;

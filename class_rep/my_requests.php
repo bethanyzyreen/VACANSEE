@@ -19,7 +19,7 @@ unset($_SESSION['request_notice']);
 
 if (($_SERVER['REQUEST_METHOD'] ?? '') == 'POST' && isset($_POST['withdraw_id'])) {
   $notice = executeQuery(
-    "SELECT withdraw_reservation(?::int, ?, ?, ?::timestamp)",
+    "CALL withdraw_reservation(?::int, ?, ?, ?::timestamp, NULL)",
     [(int) $_POST['withdraw_id'], $uid, $user['label'], date('Y-m-d H:i:s')]
   )->fetchColumn() ?: "";
 }

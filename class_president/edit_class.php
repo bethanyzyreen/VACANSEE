@@ -69,7 +69,7 @@ if ($is_post) {
   if (!$own) {
     $error = 'That class was not found in your section.';
   } elseif ($id > 0 && ($_POST['action'] ?? '') === 'delete') {
-    executeQuery("SELECT delete_class_schedule(?::int, ?)", [$id, $_SESSION['user_id']]);
+    executeQuery("CALL delete_class_schedule(?::int, ?)", [$id, $_SESSION['user_id']]);
     header('Location: edit_class.php?deleted=1');
     exit;
   } else {
@@ -101,7 +101,7 @@ if ($is_post) {
       $error = 'Choose a valid room.';
     } else {
       try {
-        $stmt = $pdo->prepare("SELECT save_class_schedule(?::int, ?, ?, ?::int, ?::time, ?::time, ?, ?, ?)");
+        $stmt = $pdo->prepare("CALL save_class_schedule(?::int, ?, ?, ?::int, ?::time, ?::time, ?, ?, ?, NULL)");
         $stmt->execute([$id, $_SESSION['user_id'], str_replace(' ', '-', $update['room']), $day_no, date('H:i', $start), date('H:i', $end), $update['subject'], $update['instructor'] ?: null, $update['semester']]);
         $id = (int) $stmt->fetchColumn();
         header("Location: edit_class.php?class=$id&" . ($adding ? 'added=1' : 'saved=1'));

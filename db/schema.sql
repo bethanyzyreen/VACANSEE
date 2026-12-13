@@ -181,18 +181,19 @@ LANGUAGE sql STABLE AS $$
       || fmt_time12(p_start) || ' - ' || fmt_time12(p_end) || ')'
 $$;
 
--- ========== ACTIONS CALLED BY PHP ==========
-CREATE OR REPLACE FUNCTION change_password(p_user_id users.user_id%TYPE, p_hash text)
-RETURNS void LANGUAGE plpgsql AS $$
+-- ========== STORED PROCEDURES CALLED BY PHP ==========
+CREATE OR REPLACE PROCEDURE change_password(p_user_id users.user_id%TYPE, p_hash text)
+LANGUAGE plpgsql AS $$
 BEGIN
   UPDATE users SET password_hash = p_hash, must_change_password = FALSE
   WHERE user_id = p_user_id;
 END $$;
 
-CREATE OR REPLACE FUNCTION create_reservation(
+CREATE OR REPLACE PROCEDURE create_reservation(
   p_user_id users.user_id%TYPE, p_room_code classrooms.code%TYPE, p_date date,
   p_start time, p_end time, p_subject text, p_purpose text
-) RETURNS void LANGUAGE plpgsql AS $$
+)
+LANGUAGE plpgsql AS $$
 DECLARE
   v_room         classrooms.classroom_id%TYPE;
   v_section      users.section_id%TYPE;
@@ -226,9 +227,9 @@ BEGIN
   WHERE user_id <> p_user_id AND (role = 'admin' OR (section_id = v_section AND role = 'class_president'));
 END $$;
 
-CREATE OR REPLACE FUNCTION withdraw_reservation(
-  p_reservation_id int, p_user_id users.user_id%TYPE, p_label text, p_now timestamp
-) RETURNS text LANGUAGE plpgsql AS $$
+CREATE OR REPLACE PROCEDURE withdraw_reservation(
+  p_reservation_id int, p_user_id users.user_id%TYPE, p_label text, p_now timestamp, INOUT p_result text DEFAULT NULL)
+LANGUAGE plpgsql AS $$
 DECLARE
   v_code    classrooms.code%TYPE;
   v_date    reservations.reservation_date%TYPE;
@@ -245,7 +246,7 @@ BEGIN
     AND (r.reservation_date + r.start_time) > p_now
   RETURNING c.code, r.reservation_date, r.start_time, r.end_time, r.section_id
   INTO v_code, v_date, v_start, v_end, v_section;
-  IF NOT FOUND THEN RETURN NULL; END IF;
+  IF NOT FOUND THEN p_result := NULL; RETURN; END IF;
 
   v_when := fmt_when(v_code, v_date, v_start, v_end);
 
@@ -257,13 +258,13 @@ BEGIN
   FROM users
   WHERE user_id <> p_user_id AND (role = 'admin' OR (section_id = v_section AND role = 'class_president'));
 
-  RETURN 'Withdrew request for ' || replace(v_code, '-', ' ')
-      || ' (' || to_char(v_date, 'Mon FMDD, YYYY') || ', ' || fmt_slot(v_start, v_end) || ').';
+  p_result := 'Withdrew request for ' || replace(v_code, '-', ' ')
+      || ' (' || to_char(v_date, 'Mon FMDD, YYYY') || ', ' || fmt_slot(v_start, v_end) || ').'; RETURN;
 END $$;
 
-CREATE OR REPLACE FUNCTION president_cancel_reservation(
-  p_reservation_id int, p_president users.user_id%TYPE, p_now timestamp
-) RETURNS text LANGUAGE plpgsql AS $$
+CREATE OR REPLACE PROCEDURE president_cancel_reservation(
+  p_reservation_id int, p_president users.user_id%TYPE, p_now timestamp, INOUT p_result text DEFAULT NULL)
+LANGUAGE plpgsql AS $$
 DECLARE
   v_section users.section_id%TYPE;
   v_rep     reservations.user_id%TYPE;
@@ -283,7 +284,7 @@ BEGIN
     AND (r.reservation_date + r.start_time) > p_now
   RETURNING r.user_id, c.code, r.reservation_date, r.start_time, r.end_time
   INTO v_rep, v_code, v_date, v_start, v_end;
-  IF NOT FOUND THEN RETURN NULL; END IF;
+  IF NOT FOUND THEN p_result := NULL; RETURN; END IF;
 
   v_when := fmt_when(v_code, v_date, v_start, v_end);
 
@@ -295,12 +296,12 @@ BEGIN
   SELECT user_id, 'The reservation for ' || v_when || ' was cancelled by the class president.'
   FROM users WHERE role = 'admin';
 
-  RETURN 'Reservation for ' || v_when || ' was cancelled.';
+  p_result := 'Reservation for ' || v_when || ' was cancelled.'; RETURN;
 END $$;
 
-CREATE OR REPLACE FUNCTION decide_cancellation_report(
-  p_report_id int, p_president users.user_id%TYPE, p_decision cancellation_reports.status%TYPE
-) RETURNS text LANGUAGE plpgsql AS $$
+CREATE OR REPLACE PROCEDURE decide_cancellation_report(
+  p_report_id int, p_president users.user_id%TYPE, p_decision cancellation_reports.status%TYPE, INOUT p_result text DEFAULT NULL)
+LANGUAGE plpgsql AS $$
 DECLARE
   v_section  users.section_id%TYPE;
   v_reporter cancellation_reports.user_id%TYPE;
@@ -320,7 +321,7 @@ BEGIN
   JOIN class_schedules s ON s.schedule_id = cr.schedule_id
   JOIN classrooms c ON c.classroom_id = s.classroom_id
   WHERE cr.report_id = p_report_id AND cr.status = 'pending' AND s.section_id = v_section;
-  IF NOT FOUND THEN RETURN NULL; END IF;
+  IF NOT FOUND THEN p_result := NULL; RETURN; END IF;
 
   v_room := replace(v_code, '-', ' ');
   v_day  := to_char(v_date, 'Mon FMDD');
@@ -336,14 +337,14 @@ BEGIN
   VALUES (p_president, initcap(p_decision::text) || ' cancellation report #' || p_report_id
                        || ' (' || v_room || ', ' || v_day || ')');
 
-  RETURN 'Report for ' || v_room || ' on ' || v_day || ' was ' || p_decision::text || '.';
+  p_result := 'Report for ' || v_room || ' on ' || v_day || ' was ' || p_decision::text || '.'; RETURN;
 END $$;
 
 -- p_schedule_id = 0 adds a class; otherwise updates it.
-CREATE OR REPLACE FUNCTION save_class_schedule(
+CREATE OR REPLACE PROCEDURE save_class_schedule(
   p_schedule_id int, p_president users.user_id%TYPE, p_room_code classrooms.code%TYPE,
-  p_day int, p_start time, p_end time, p_subject text, p_instructor text, p_semester text
-) RETURNS int LANGUAGE plpgsql AS $$
+  p_day int, p_start time, p_end time, p_subject text, p_instructor text, p_semester text, INOUT p_result int DEFAULT NULL)
+LANGUAGE plpgsql AS $$
 DECLARE
   v_section      users.section_id%TYPE;
   v_section_name sections.name%TYPE;
@@ -381,11 +382,11 @@ BEGIN
   SELECT user_id, v_section_name || ' class ' || v_verb || ': ' || v_what
   FROM users WHERE section_id = v_section AND role = 'class_rep';
 
-  RETURN v_id;
+  p_result := v_id; RETURN;
 END $$;
 
-CREATE OR REPLACE FUNCTION delete_class_schedule(p_schedule_id int, p_president users.user_id%TYPE)
-RETURNS void LANGUAGE plpgsql AS $$
+CREATE OR REPLACE PROCEDURE delete_class_schedule(p_schedule_id int, p_president users.user_id%TYPE)
+LANGUAGE plpgsql AS $$
 DECLARE
   v_section      users.section_id%TYPE;
   v_section_name sections.name%TYPE;
@@ -417,27 +418,28 @@ BEGIN
 END $$;
 
 -- CSV upload: returns '' when saved, otherwise why the class was skipped.
-CREATE OR REPLACE FUNCTION add_class_schedule(
+CREATE OR REPLACE PROCEDURE add_class_schedule(
   p_classroom_id classrooms.classroom_id%TYPE, p_section_id sections.section_id%TYPE,
-  p_semester text, p_day int, p_start time, p_end time, p_subject text, p_instructor text
-) RETURNS text LANGUAGE plpgsql AS $$
+  p_semester text, p_day int, p_start time, p_end time, p_subject text, p_instructor text, INOUT p_result text DEFAULT NULL)
+LANGUAGE plpgsql AS $$
 DECLARE
   v_msg      text;
   v_conflict text;
 BEGIN
   INSERT INTO class_schedules (classroom_id, section_id, semester, day_of_week, start_time, end_time, subject, instructor)
   VALUES (p_classroom_id, p_section_id, p_semester, p_day, p_start, p_end, p_subject, p_instructor);
-  RETURN '';
+  p_result := ''; RETURN;
 EXCEPTION WHEN OTHERS THEN
   GET STACKED DIAGNOSTICS v_msg = MESSAGE_TEXT;
   v_conflict := substring(v_msg from 'Schedule conflict: ([^\n]+)');
-  IF v_conflict IS NULL THEN RETURN 'Could not save this class'; END IF;
-  RETURN upper(left(v_conflict, 1)) || substr(v_conflict, 2);
+  IF v_conflict IS NULL THEN p_result := 'Could not save this class'; RETURN; END IF;
+  p_result := upper(left(v_conflict, 1)) || substr(v_conflict, 2); RETURN;
 END $$;
 
-CREATE OR REPLACE FUNCTION record_schedule_upload(
+CREATE OR REPLACE PROCEDURE record_schedule_upload(
   p_user_id users.user_id%TYPE, p_section text, p_saved int, p_conflicts int
-) RETURNS void LANGUAGE plpgsql AS $$
+)
+LANGUAGE plpgsql AS $$
 BEGIN
   INSERT INTO activity_logs (user_id, action)
   VALUES (p_user_id, 'Added ' || p_saved || ' class(es) to the ' || p_section || ' schedule');
@@ -447,10 +449,24 @@ BEGIN
   END IF;
 END $$;
 
-CREATE OR REPLACE FUNCTION add_section(p_name sections.name%TYPE)
-RETURNS void LANGUAGE plpgsql AS $$
+CREATE OR REPLACE PROCEDURE add_section(p_name sections.name%TYPE)
+LANGUAGE plpgsql AS $$
 BEGIN
   INSERT INTO sections (name) VALUES (p_name) ON CONFLICT (name) DO NOTHING;
+END $$;
+
+CREATE OR REPLACE PROCEDURE submit_cancellation_report(
+  p_schedule_id int, p_user_id users.user_id%TYPE, p_date date, p_reason text
+) LANGUAGE plpgsql AS $$
+BEGIN
+  IF p_date < CURRENT_DATE THEN RAISE EXCEPTION 'Date is in the past'; END IF;
+  IF NOT EXISTS (SELECT 1 FROM class_schedules s JOIN users u ON u.section_id = s.section_id
+                 WHERE s.schedule_id = p_schedule_id AND s.is_active AND u.user_id = p_user_id
+                   AND s.day_of_week = EXTRACT(ISODOW FROM p_date)) THEN
+    RAISE EXCEPTION 'Class not found in your section';
+  END IF;
+  INSERT INTO cancellation_reports (schedule_id, user_id, class_date, reason, status)
+  VALUES (p_schedule_id, p_user_id, p_date, left(p_reason, 255), 'pending');
 END $$;
 
 -- ========== SEED DATA ==========

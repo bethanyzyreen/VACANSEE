@@ -65,7 +65,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') == 'POST') {
     } elseif (executeQuery("SELECT 1 FROM cancellation_reports WHERE schedule_id = ? AND class_date = ?::date AND status IN ('pending', 'confirmed')", [$schedule_id, $day])->fetchColumn()) {
       $error = "This class was already reported for that date.";
     } else {
-      executeQuery("INSERT INTO cancellation_reports (schedule_id, user_id, class_date, reason, status) VALUES (?, ?, ?::date, ?, 'pending')",
+      executeQuery("CALL submit_cancellation_report(?::int, ?, ?::date, ?)",
         [$schedule_id, $_SESSION['user_id'], $day, $report_types[$report_type] . ': ' . $reason]);
       $_SESSION['request_notice'] = "Report sent to your class president.";
       header("Location: my_requests.php");
