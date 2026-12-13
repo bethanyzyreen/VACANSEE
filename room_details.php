@@ -68,7 +68,11 @@ include "shared/layout/head.php";
         ?>
           <div class="room-schedule-row">
             <div class="room-schedule-time"><span class="d-lg-none room-schedule-label">Time</span><strong><?php echo htmlspecialchars($slot['label']) ?></strong></div>
-            <div><span class="d-lg-none room-schedule-label">Details</span><?php echo htmlspecialchars($slot['details']) ?></div>
+            <div><span class="d-lg-none room-schedule-label">Details</span><?php echo htmlspecialchars($slot['details']) ?>
+              <?php if ($slot['class_start']) { ?>
+                <div class="small text-muted-brand">Class time: <?php echo htmlspecialchars(slot_label($slot['class_start'], $slot['class_end'])) ?></div>
+              <?php } ?>
+            </div>
             <div><span class="d-lg-none room-schedule-label">Status</span>
               <span class="status-pill status-<?php echo $slot['status'] ?> badge badge-lg rounded-pill fw-semibold px-3 py-2 d-inline-flex align-items-center gap-2">
                 <i data-lucide="<?php echo $st['icon'] ?>" width="16" height="16"></i><?php echo $st['label'] ?>

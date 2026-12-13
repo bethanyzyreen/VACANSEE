@@ -1,4 +1,6 @@
 <?php
+include "shared/auth/user.php"; 
+
 $room = trim($_GET['room'] ?? 'NB 101');
 $date = trim($_GET['date'] ?? 'Dec 8');
 $start_time = trim($_GET['start_time'] ?? '9:00 AM');
@@ -12,7 +14,7 @@ if (preg_match('/^(\d{1,2}:\d{2})\s*(AM|PM)$/i', $start_time, $s) && preg_match(
 }
 
 $title = "Reservation Confirmed";
-include "shared/layout/head.php";
+include "shared/layout/head.php"; 
 ?>
 
 <body class="bg-brand min-vh-100 d-flex align-items-center justify-content-center p-4">

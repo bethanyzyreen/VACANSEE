@@ -31,6 +31,7 @@ if (isset($_SESSION["user_id"])) {
 // by role pages
 $access = [
     "reservation_form.php" => "class_rep",
+    "reservation_confirmed.php" => "class_rep",
     "report_cancellation.php" => "class_rep",
     "my_requests.php" => "class_rep",
     "add_schedule.php" => "class_president",

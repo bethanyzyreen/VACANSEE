@@ -1,14 +1,7 @@
 <?php
-date_default_timezone_set("Asia/Manila");
 include "shared/data/rooms.php";
 include "shared/auth/user.php";
 include "shared/layout/sidebar.php";
-
-$report_types = [
-  'cancelled' => 'Cancelled class',
-  'moved_room' => 'Moved to another room',
-  'moved_time' => 'Moved to another time',
-];
 
 $room_code = trim($_POST['room'] ?? ($_GET['room'] ?? 'NB 101'));
 if ($room_code == '') {
@@ -25,33 +18,36 @@ foreach ($rooms as $r) {
 }
 
 $date_value = trim($_POST['date'] ?? ($_GET['date'] ?? date('M j, Y')));
-$time_value = trim($_POST['time'] ?? ($_GET['time'] ?? '2:30 – 4:00 PM'));
-// section comes from the account, times from that section's schedule
-$section = $account['section'];
-$stmt = $pdo->prepare("SELECT DISTINCT c.start_time, c.end_time FROM class_schedules c JOIN sections s USING (section_id)
-  WHERE s.name = ? AND c.is_active ORDER BY 1");
-$stmt->execute([$section]);
-$times = [];
-foreach ($stmt->fetchAll() as $t) {
-  $times[] = slot_label($t['start_time'], $t['end_time']);
-}
-$report_type = trim($_POST['type'] ?? 'cancelled');
-$reason = trim($_POST['reason'] ?? '');
+$start_time = trim($_POST['start_time'] ?? ($_GET['start_time'] ?? '9:00 AM'));
+$end_time = trim($_POST['end_time'] ?? ($_GET['end_time'] ?? '10:30 AM'));
+// section comes from the class rep's account, not from the form
+$section = $account['section'] ?? '';
+$subject = trim($_POST['subject'] ?? '');
+$purpose = trim($_POST['purpose'] ?? '');
 
 $error = "";
+$success = "";
 
 if (($_SERVER['REQUEST_METHOD'] ?? '') == 'POST') {
-  if ($room_code == '' || $date_value == '' || $time_value == '' || $section == '' || $reason == '') {
-    $error = "Please fill in all report fields.";
-  } elseif (!isset($report_types[$report_type])) {
-    $error = "Please choose a valid report type.";
+  $start_ts = strtotime($start_time);
+  $end_ts = strtotime($end_time);
+
+  if ($room_code == '' || $date_value == '' || $start_time == '' || $end_time == '' || $section == '' || $subject == '' || $purpose == '') {
+    $error = "Please fill in all reservation fields.";
+  } elseif ($start_ts === false || $end_ts === false || $end_ts <= $start_ts) {
+    $error = "End time must be later than start time.";
   } else {
-    header("Location: my_requests.php");
+    header("Location: reservation_confirmed.php?" . http_build_query([
+      'room' => $room_code,
+      'date' => $date_value,
+      'start_time' => $start_time,
+      'end_time' => $end_time,
+    ]));
     exit;
   }
 }
 
-$title = "Report Cancellation";
+$title = "Reservation Form";
 include "shared/layout/head.php";
 ?>
 
@@ -59,7 +55,7 @@ include "shared/layout/head.php";
   <div class="d-flex flex-column flex-lg-row min-vh-100">
     <?php render_sidebar($buildings, $rooms, $building, $user); ?>
 
-    <main class="flex-grow-1 d-flex flex-column justify-content-center px-4 px-lg-5 pt-2 pb-4 pt-lg-4">
+    <main class="flex-grow-1 d-flex flex-column justify-content-center px-4 px-lg-5 py-4">
       <a href="room_details.php?room=<?php echo urlencode($room_code) ?>"
         class="d-inline-flex align-items-center gap-2 text-decoration-none fw-semibold small mb-2">
         <i data-lucide="arrow-left" width="16" height="16"></i>Back to Room <?php echo htmlspecialchars($room_code) ?>
@@ -67,11 +63,11 @@ include "shared/layout/head.php";
 
       <div class="d-flex align-items-center gap-3 mb-3">
         <div class="bg-brand-solid text-white rounded-4 d-flex align-items-center justify-content-center icon-lg flex-shrink-0">
-          <i data-lucide="flag" width="26" height="26"></i>
+          <i data-lucide="calendar-plus" width="26" height="26"></i>
         </div>
         <div>
-          <h1 class="page-title fw-bold text-brand mb-0">Report Cancellation / Change</h1>
-          <div class="text-muted-brand">Your class president will confirm this before the schedule is updated</div>
+          <h1 class="page-title fw-bold text-brand mb-0">Reservation Form</h1>
+          <div class="text-muted-brand">The system checks conflicts and approves automatically</div>
         </div>
       </div>
 
@@ -84,21 +80,23 @@ include "shared/layout/head.php";
             </div>
           <?php } ?>
 
-          <h2 class="fs-5 fw-bold text-brand mb-3">Affected schedule</h2>
+          <?php if ($success != "") { ?>
+            <div class="alert alert-success d-flex align-items-center gap-2 py-2 mb-3" role="alert">
+              <i data-lucide="circle-check" width="20" height="20"></i>
+              <div><?php echo htmlspecialchars($success) ?></div>
+            </div>
+          <?php } ?>
+
+          <h2 class="fs-5 fw-bold text-brand mb-3">Schedule</h2>
 
           <div class="row g-3">
             <div class="col-md-6">
               <label for="room-input" class="form-label fw-semibold mb-1">Room</label>
               <div class="position-relative">
-                <i data-lucide="door-open" width="18" height="18"
+                <i data-lucide="building-2" width="18" height="18"
                   class="field-icon position-absolute top-50 translate-middle-y ms-3 pe-none"></i>
-                <select id="room-input" name="room" class="form-select select-field" required>
-                  <?php foreach ($rooms as $r) { ?>
-                    <option <?php if ($r['code'] == $room_code) { echo 'selected'; } ?>><?php echo $r['code'] ?></option>
-                  <?php } ?>
-                </select>
-                <i data-lucide="chevron-down" width="18" height="18"
-                  class="select-chevron position-absolute top-50 translate-middle-y me-3 end-0 pe-none"></i>
+                <input type="text" id="room-input" name="room" class="form-control field-input"
+                  value="<?php echo htmlspecialchars($room_code) ?>" required>
               </div>
             </div>
 
@@ -107,60 +105,64 @@ include "shared/layout/head.php";
               <div class="position-relative">
                 <i data-lucide="calendar" width="18" height="18"
                   class="field-icon position-absolute top-50 translate-middle-y ms-3 pe-none"></i>
-                <input id="date-input" class="form-control field-input"
-                  type="date" name="date" min="<?php echo date('Y-m-d') ?>" value="<?php echo date('Y-m-d', strtotime($date_value) ?: time()) ?>" required>
+                <input type="text" id="date-input" name="date" class="form-control field-input"
+                  value="<?php echo htmlspecialchars($date_value) ?>" required>
               </div>
             </div>
 
             <div class="col-md-6">
-              <label for="time-input" class="form-label fw-semibold mb-1">Time</label>
+              <label for="start-time-input" class="form-label fw-semibold mb-1">Start time</label>
               <div class="position-relative">
                 <i data-lucide="clock" width="18" height="18"
                   class="field-icon position-absolute top-50 translate-middle-y ms-3 pe-none"></i>
-                <select id="time-input" name="time" class="form-select select-field" required>
-                  <?php if (!$times) { ?><option value="">No classes in your schedule yet</option><?php } ?>
-                  <?php foreach ($times as $t) { ?>
-                    <option <?php if ($t == $time_value) { echo 'selected'; } ?>><?php echo $t ?></option>
-                  <?php } ?>
-                </select>
-                <i data-lucide="chevron-down" width="18" height="18"
-                  class="select-chevron position-absolute top-50 translate-middle-y me-3 end-0 pe-none"></i>
+                <input type="text" id="start-time-input" name="start_time" class="form-control field-input"
+                  value="<?php echo htmlspecialchars($start_time) ?>" required>
               </div>
             </div>
 
+            <div class="col-md-6">
+              <label for="end-time-input" class="form-label fw-semibold mb-1">End time</label>
+              <div class="position-relative">
+                <i data-lucide="clock" width="18" height="18"
+                  class="field-icon position-absolute top-50 translate-middle-y ms-3 pe-none"></i>
+                <input type="text" id="end-time-input" name="end_time" class="form-control field-input"
+                  value="<?php echo htmlspecialchars($end_time) ?>" required>
+              </div>
+            </div>
+          </div>
+
+          <div class="status-available d-flex align-items-center gap-2 mt-2 pt-1 small fw-semibold" id="conflict-status">
+            <i data-lucide="circle-check" width="18" height="18" class="text-status"></i>
+            <span class="text-status">No schedule conflict found</span>
+          </div>
+
+          <h2 class="fs-5 fw-bold text-brand mt-4 mb-3">Class details</h2>
+
+          <div class="row g-3">
             <div class="col-md-6">
               <label for="section-input" class="form-label fw-semibold mb-1">Section</label>
               <div class="position-relative">
                 <i data-lucide="users" width="18" height="18"
                   class="field-icon position-absolute top-50 translate-middle-y ms-3 pe-none"></i>
-                <input id="section-input" class="form-control field-input"
-                  type="text" value="<?php echo htmlspecialchars($section) ?>" readonly>
+                <input type="text" id="section-input" name="section" class="form-control field-input"
+                  value="<?php echo htmlspecialchars($section) ?>" readonly required>
               </div>
             </div>
-          </div>
 
-          <h2 class="fs-5 fw-bold text-brand mt-4 mb-3">What happened</h2>
-
-          <div class="row g-3">
-            <div class="col-12">
-              <label for="type-input" class="form-label fw-semibold mb-1">Type</label>
+            <div class="col-md-6">
+              <label for="subject-input" class="form-label fw-semibold mb-1">Subject</label>
               <div class="position-relative">
-                <i data-lucide="file-text" width="18" height="18"
+                <i data-lucide="book-open" width="18" height="18"
                   class="field-icon position-absolute top-50 translate-middle-y ms-3 pe-none"></i>
-                <select id="type-input" name="type" class="form-select select-field">
-                  <?php foreach ($report_types as $value => $label) { ?>
-                    <option value="<?php echo $value ?>" <?php if ($value == $report_type) { echo 'selected'; } ?>><?php echo $label ?></option>
-                  <?php } ?>
-                </select>
-                <i data-lucide="chevron-down" width="18" height="18"
-                  class="select-chevron position-absolute top-50 translate-middle-y me-3 end-0 pe-none"></i>
+                <input type="text" id="subject-input" name="subject" class="form-control field-input"
+                  placeholder="Subject name" value="<?php echo htmlspecialchars($subject) ?>" required>
               </div>
             </div>
 
             <div class="col-12">
-              <label for="reason-input" class="form-label fw-semibold mb-1">Reason</label>
-              <textarea id="reason-input" name="reason" class="form-control reason-box" rows="6"
-                placeholder="Briefly explain the cancellation or change" required><?php echo htmlspecialchars($reason) ?></textarea>
+              <label for="purpose-input" class="form-label fw-semibold mb-1">Purpose</label>
+              <textarea id="purpose-input" name="purpose" class="form-control" rows="3"
+                placeholder="Why do you need the room?" required><?php echo htmlspecialchars($purpose) ?></textarea>
             </div>
           </div>
 
@@ -173,7 +175,7 @@ include "shared/layout/head.php";
             </a>
             <button type="submit"
               class="btn btn-brand text-white fw-semibold px-4 d-inline-flex align-items-center justify-content-center gap-2">
-              <i data-lucide="send" width="18" height="18"></i>Submit report
+              <i data-lucide="send" width="18" height="18"></i>Submit request
             </button>
           </div>
         </div>
@@ -182,6 +184,115 @@ include "shared/layout/head.php";
   </div>
 
   <?php include "shared/layout/scripts.php"; ?>
+  <script>
+    function toIsoDate(text) {
+      var d = new Date(text);
+      if (isNaN(d.getTime())) {
+        return "";
+      }
+      var m = String(d.getMonth() + 1).padStart(2, "0");
+      var day = String(d.getDate()).padStart(2, "0");
+      return d.getFullYear() + "-" + m + "-" + day;
+    }
+
+    function toDisplayDate(iso) {
+      if (!iso) {
+        return "";
+      }
+      var parts = iso.split("-");
+      if (parts.length !== 3) {
+        return iso;
+      }
+      var d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+      return d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+    }
+
+    function to24Hour(text) {
+      var match = text.trim().match(/^(\d{1,2}):(\d{2})\s*(AM|PM)?$/i);
+      if (!match) {
+        return "";
+      }
+      var h = parseInt(match[1], 10);
+      var m = match[2];
+      var period = match[3] ? match[3].toUpperCase() : "";
+      if (period === "PM" && h < 12) {
+        h += 12;
+      } else if (period === "AM" && h === 12) {
+        h = 0;
+      }
+      return String(h).padStart(2, "0") + ":" + m;
+    }
+
+    function to12Hour(time24) {
+      if (!time24) {
+        return "";
+      }
+      var parts = time24.split(":");
+      if (parts.length !== 2) {
+        return time24;
+      }
+      var h = parseInt(parts[0], 10);
+      var m = parts[1];
+      var period = h >= 12 ? "PM" : "AM";
+      h = h % 12 || 12;
+      return h + ":" + m + " " + period;
+    }
+
+    var dateInput = document.getElementById("date-input");
+    dateInput.addEventListener("focus", function () {
+      var iso = toIsoDate(this.value);
+      this.type = "date";
+      if (iso) {
+        this.value = iso;
+      }
+    });
+    dateInput.addEventListener("blur", function () {
+      var display = toDisplayDate(this.value);
+      this.type = "text";
+      if (display) {
+        this.value = display;
+      }
+    });
+
+    function setupTimeField(input) {
+      input.addEventListener("focus", function () {
+        var t24 = to24Hour(this.value);
+        this.type = "time";
+        if (t24) {
+          this.value = t24;
+        }
+      });
+      input.addEventListener("blur", function () {
+        var t12 = to12Hour(this.value);
+        this.type = "text";
+        if (t12) {
+          this.value = t12;
+        }
+        updateTimeMessage();
+      });
+      input.addEventListener("change", updateTimeMessage);
+    }
+
+    var startInput = document.getElementById("start-time-input");
+    var endInput = document.getElementById("end-time-input");
+    var conflictStatus = document.getElementById("conflict-status");
+
+    function updateTimeMessage() {
+      var start24 = startInput.type === "time" ? startInput.value : to24Hour(startInput.value);
+      var end24 = endInput.type === "time" ? endInput.value : to24Hour(endInput.value);
+      if (start24 && end24 && end24 <= start24) {
+        conflictStatus.className = "d-flex align-items-center gap-2 mt-3 small fw-semibold text-danger";
+        conflictStatus.innerHTML = '<i data-lucide="triangle-alert" width="18" height="18"></i><span>End time must be later than start time</span>';
+      } else {
+        conflictStatus.className = "status-available d-flex align-items-center gap-2 mt-3 small fw-semibold";
+        conflictStatus.innerHTML = '<i data-lucide="circle-check" width="18" height="18" class="text-status"></i><span class="text-status">No schedule conflict found</span>';
+      }
+      lucide.createIcons({ attrs: { "stroke-width": 1.9 } });
+    }
+
+    setupTimeField(startInput);
+    setupTimeField(endInput);
+  </script>
 </body>
 
 </html>

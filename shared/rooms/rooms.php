@@ -48,6 +48,16 @@ foreach ($rooms as $r) {
   }
 }
 
+$reserve = null;
+$start = strtotime("$date $at");
+if ($user['role'] == 'class_rep' && $start >= time() - 60) {
+  $reserve = [
+    'date' => date('M j, Y', $start),
+    'start_time' => date('g:i A', $start),
+    'end_time' => date('g:i A', $start + 3600),
+  ];
+}
+
 $title = "Rooms";
 include "shared/layout/head.php";
 ?>
@@ -94,8 +104,8 @@ include "shared/layout/head.php";
           <?php foreach ($status_filters as $key => $f) { ?>
             <a href="?<?php echo build_query(['building' => $building, 'floor' => $floor, 'status' => $key, 'day' => $day, 'time' => $time]) ?>"
               class="filter-pill btn btn-sm rounded-pill fw-semibold px-3 d-inline-flex align-items-center gap-2 <?php echo $key == 'all' ? 'filter-all' : 'status-pill status-' . $key ?> <?php if ($key == $status) {
-                                                                                                                                                                                              echo 'active';
-                                                                                                                                                                                            } ?>">
+                                                                                                                                                                                            echo 'active';
+                                                                                                                                                          } ?>">
               <i data-lucide="<?php echo $f['icon'] ?>" width="16" height="16"></i><?php echo $f['label'] ?>
             </a>
           <?php } ?>
