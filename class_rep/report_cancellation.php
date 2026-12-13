@@ -26,7 +26,7 @@ foreach ($rooms as $r) {
 
 $date_value = trim($_POST['date'] ?? ($_GET['date'] ?? date('M j, Y')));
 $time_value = trim($_POST['time'] ?? ($_GET['time'] ?? '2:30 – 4:00 PM'));
-// section comes from the account, times from that section's schedule
+
 $section = $account['section'];
 $stmt = $pdo->prepare("SELECT DISTINCT c.start_time, c.end_time FROM class_schedules c JOIN sections s USING (section_id)
   WHERE s.name = ? AND c.is_active ORDER BY 1");

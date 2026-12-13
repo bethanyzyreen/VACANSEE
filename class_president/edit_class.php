@@ -655,7 +655,7 @@ include __DIR__ . "/../shared/layout/head.php";
     var start = document.getElementById("start");
     var end = document.getElementById("end");
 
-    // show only the rooms of the chosen building
+
     function showRooms() {
       for (var option of room.options) {
         option.hidden = option.disabled = option.dataset.building !== building.value;
@@ -675,7 +675,6 @@ include __DIR__ . "/../shared/layout/head.php";
       }
     };
 
-    // moving the start time moves the end time too, keeping the class length
     var oldStart = start.value;
     start.onchange = function() {
       if (start.value && oldStart && end.value) {

@@ -20,7 +20,7 @@ foreach ($rooms as $r) {
 $date_value = trim($_POST['date'] ?? ($_GET['date'] ?? date('M j, Y')));
 $start_time = trim($_POST['start_time'] ?? ($_GET['start_time'] ?? '9:00 AM'));
 $end_time = trim($_POST['end_time'] ?? ($_GET['end_time'] ?? '10:30 AM'));
-// section comes from the class rep's account, not from the form
+
 $section = $account['section'] ?? '';
 $subject = trim($_POST['subject'] ?? '');
 $purpose = trim($_POST['purpose'] ?? '');
@@ -36,14 +36,47 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') == 'POST') {
     $error = "Please fill in all reservation fields.";
   } elseif ($start_ts === false || $end_ts === false || $end_ts <= $start_ts) {
     $error = "End time must be later than start time.";
+  } elseif (strtotime($date_value) === false || date('Y-m-d', strtotime($date_value)) < date('Y-m-d')) {
+    $error = "Please choose a valid date that is not in the past.";
   } else {
-    header("Location: reservation_confirmed.php?" . http_build_query([
-      'room' => $room_code,
-      'date' => $date_value,
-      'start_time' => $start_time,
-      'end_time' => $end_time,
-    ]));
-    exit;
+    $day = date('Y-m-d', strtotime($date_value));
+    $room_row = executeQuery("SELECT classroom_id FROM classrooms WHERE code = ?", [str_replace(' ', '-', $room_code)])->fetch();
+    $me = executeQuery("SELECT section_id FROM users WHERE user_id = ?", [$_SESSION['user_id']])->fetch();
+
+    if (!$room_row || !$me) {
+      $error = "Room or account not found.";
+    } elseif (executeQuery("SELECT room_status(?, ?::date, ?::time, ?::time)", [$room_row['classroom_id'], $day, date('H:i', $start_ts), date('H:i', $end_ts)])->fetchColumn() != 'available') {
+      $error = "This room is no longer available at that time.";
+    } else {
+      try {
+        $pdo->beginTransaction();
+        $pdo->prepare("INSERT INTO reservations (user_id, section_id, classroom_id, reservation_date, start_time, end_time, subject, purpose, status)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'approved')")
+          ->execute([$_SESSION['user_id'], $me['section_id'], $room_row['classroom_id'], $day, date('H:i', $start_ts), date('H:i', $end_ts), $subject, $purpose]);
+
+        $when = "$room_code on " . date('M j', strtotime($day)) . ", $start_time – $end_time";
+        // 1) the representative who booked
+        $pdo->prepare("INSERT INTO notifications (user_id, message) VALUES (?, ?)")
+          ->execute([$_SESSION['user_id'], mb_substr("Your reservation for $when was approved automatically.", 0, 255)]);
+        // 2) the section's president and every admin
+        $pdo->prepare("INSERT INTO notifications (user_id, message)
+          SELECT user_id, ? FROM users
+          WHERE user_id <> ? AND (role = 'admin' OR (section_id = ? AND role = 'class_president'))")
+          ->execute([mb_substr("$section reserved $when ($subject).", 0, 255), $_SESSION['user_id'], $me['section_id']]);
+        $pdo->commit();
+
+        header("Location: reservation_confirmed.php?" . http_build_query([
+          'room' => $room_code,
+          'date' => $date_value,
+          'start_time' => $start_time,
+          'end_time' => $end_time,
+        ]));
+        exit;
+      } catch (PDOException $e) {
+        $pdo->rollBack();
+        $error = "Someone just reserved this room at that time. Please pick another slot.";
+      }
+    }
   }
 }
 
@@ -204,7 +237,11 @@ include __DIR__ . "/../shared/layout/head.php";
         return iso;
       }
       var d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
-      return d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+      return d.toLocaleDateString("en-US", {
+        month: "short",
+        day: "numeric",
+        year: "numeric"
+      });
     }
 
     function to24Hour(text) {
@@ -239,14 +276,14 @@ include __DIR__ . "/../shared/layout/head.php";
     }
 
     var dateInput = document.getElementById("date-input");
-    dateInput.addEventListener("focus", function () {
+    dateInput.addEventListener("focus", function() {
       var iso = toIsoDate(this.value);
       this.type = "date";
       if (iso) {
         this.value = iso;
       }
     });
-    dateInput.addEventListener("blur", function () {
+    dateInput.addEventListener("blur", function() {
       var display = toDisplayDate(this.value);
       this.type = "text";
       if (display) {
@@ -255,14 +292,14 @@ include __DIR__ . "/../shared/layout/head.php";
     });
 
     function setupTimeField(input) {
-      input.addEventListener("focus", function () {
+      input.addEventListener("focus", function() {
         var t24 = to24Hour(this.value);
         this.type = "time";
         if (t24) {
           this.value = t24;
         }
       });
-      input.addEventListener("blur", function () {
+      input.addEventListener("blur", function() {
         var t12 = to12Hour(this.value);
         this.type = "text";
         if (t12) {
@@ -287,7 +324,11 @@ include __DIR__ . "/../shared/layout/head.php";
         conflictStatus.className = "status-available d-flex align-items-center gap-2 mt-3 small fw-semibold";
         conflictStatus.innerHTML = '<i data-lucide="circle-check" width="18" height="18" class="text-status"></i><span class="text-status">No schedule conflict found</span>';
       }
-      lucide.createIcons({ attrs: { "stroke-width": 1.9 } });
+      lucide.createIcons({
+        attrs: {
+          "stroke-width": 1.9
+        }
+      });
     }
 
     setupTimeField(startInput);

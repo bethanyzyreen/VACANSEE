@@ -8,9 +8,29 @@ $notification_statuses = [
   'confirmed' => ['label' => 'Confirmed', 'icon' => 'circle-check-big', 'class' => 'status-available'],
   'cancelled' => ['label' => 'Cancelled Schedule', 'icon' => 'calendar-x', 'class' => 'status-cancelled'],
   'rejected' => ['label' => 'Rejected', 'icon' => 'circle-x', 'class' => 'status-rejected'],
+  'reserved' => ['label' => 'Reserved', 'icon' => 'door-open', 'class' => 'status-available'],
+  'withdrawn' => ['label' => 'Withdrawn', 'icon' => 'circle-x', 'class' => 'status-unavailable'],
+
 ];
 
-$notifications = $sample_notifications;
+$notifications = [];
+if (isset($_SESSION['user_id'])) {
+  $stmt = executeQuery("SELECT message, created_at FROM notifications WHERE user_id = ? ORDER BY created_at DESC LIMIT 50", [$_SESSION['user_id']]);
+  foreach ($stmt as $n) {
+    $msg = $n['message'];
+    $st = 'reserved';
+    if (stripos($msg, 'withdrew') !== false) {
+      $st = 'withdrawn';
+    } elseif (stripos($msg, 'was confirmed') !== false) {
+      $st = 'confirmed';
+    } elseif (stripos($msg, 'was rejected') !== false) {
+      $st = 'rejected';
+    } elseif (stripos($msg, 'cancellation') !== false) {
+      $st = 'cancelled';
+    }
+    $notifications[] = ['status' => $st, 'message' => $msg, 'date' => date('M j, g:i A', strtotime($n['created_at']))];
+  }
+}
 
 $title = "Notifications";
 include __DIR__ . "/../shared/layout/head.php";
@@ -20,7 +40,7 @@ include __DIR__ . "/../shared/layout/head.php";
   <div class="d-flex flex-column flex-lg-row min-vh-100">
     <?php render_sidebar($buildings, $rooms, '', $user, '', 'notifications'); ?>
 
-    <main class="flex-grow-1 px-4 px-lg-5 pt-2 pb-4 pt-lg-5 pb-lg-5">    
+    <main class="flex-grow-1 px-4 px-lg-5 pt-2 pb-4 pt-lg-5 pb-lg-5">
       <div class="d-flex align-items-center gap-3 mb-4">
         <div class="bg-brand-solid text-white rounded-4 d-flex align-items-center justify-content-center icon-lg flex-shrink-0">
           <i data-lucide="bell" width="26" height="26"></i>
@@ -31,7 +51,7 @@ include __DIR__ . "/../shared/layout/head.php";
         </div>
       </div>
 
-    <div class="px-4 mb-2 d-none d-lg-block">
+      <div class="px-4 mb-2 d-none d-lg-block">
         <div class="row text-muted-brand small fw-semibold">
           <div class="col-lg-3">Status</div>
           <div class="col-lg-7">Message</div>

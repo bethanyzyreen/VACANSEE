@@ -29,7 +29,6 @@ if (isset($_SESSION["user_id"])) {
     exit;
 }
 
-// by role pages
 $access = [
     "class_rep/reservation_form.php" => "class_rep",
     "class_rep/reservation_confirmed.php" => "class_rep",
