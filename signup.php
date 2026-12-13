@@ -1,4 +1,10 @@
 <?php
+// no sign up anymore (account are in the db)
+header("Location: login.php");
+exit;
+
+/*
+<?php
 $error = "";
 $title = "Sign Up";
 include "shared/layout/head.php";
@@ -106,4 +112,4 @@ include "shared/layout/head.php";
 <?php include "shared/layout/scripts.php"; ?>
 </body>
 
-</html>
+</html> */

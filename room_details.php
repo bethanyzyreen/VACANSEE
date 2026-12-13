@@ -16,9 +16,16 @@ $room_code = $room['code'];
 $building = $room['building'];
 $floor = $room['floor'];
 $building_name = $buildings[$building]['name'];
-$date_display = 'Monday, Dec 7, 2026';
 
-$schedule = $sample_schedule;
+$date = date('Y-m-d');
+if (
+  isset($_GET['date']) && preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $_GET['date'], $m)
+  && checkdate((int) $m[2], (int) $m[3], (int) $m[1])
+) {
+  $date = $_GET['date'];
+}
+$date_display = date('l, M j, Y', strtotime($date));
+$schedule = load_room_schedule($pdo, $room_code, $date);
 
 $title = "Room " . $room_code;
 include "shared/layout/head.php";
@@ -40,16 +47,21 @@ include "shared/layout/head.php";
         </div>
         <div class="me-auto">
           <h1 class="page-title fw-bold text-brand mb-0">Room <?php echo htmlspecialchars($room_code) ?></h1>
-          <div class="text-muted-brand"><?php echo $ordinals[$floor] ?> Floor, <?php echo htmlspecialchars($building_name) ?> · Sample schedule</div>
+          <div class="text-muted-brand"><?php echo $ordinals[$floor] ?> Floor, <?php echo htmlspecialchars($building_name) ?> · <?php echo htmlspecialchars($date_display) ?></div>
         </div>
-        <div class="bg-white border rounded-3 px-3 py-2 fw-semibold small">
-          <?php echo htmlspecialchars($date_display) ?>
-        </div>
+        <form method="get" class="bg-white border rounded-3 px-3 py-2 fw-semibold small">
+          <input type="hidden" name="room" value="<?php echo htmlspecialchars($room_code) ?>">
+          <input type="date" name="date" value="<?php echo $date ?>" onchange="this.form.requestSubmit()"
+            class="border-0 bg-transparent fw-semibold">
+        </form>
       </div>
 
       <div class="room-schedule-list">
         <div class="room-schedule-heading d-none d-lg-grid">
-          <div>Time</div><div>Details</div><div>Status</div><div></div>
+          <div>Time</div>
+          <div>Details</div>
+          <div>Status</div>
+          <div>Action</div>
         </div>
         <?php foreach ($schedule as $slot) {
           $st = $statuses[$slot['status']];
@@ -61,6 +73,23 @@ include "shared/layout/head.php";
               <span class="status-pill status-<?php echo $slot['status'] ?> badge badge-lg rounded-pill fw-semibold px-3 py-2 d-inline-flex align-items-center gap-2">
                 <i data-lucide="<?php echo $st['icon'] ?>" width="16" height="16"></i><?php echo $st['label'] ?>
               </span>
+            </div>
+            <div>
+              <?php if ($user['role'] == 'class_rep') {
+                $day = date('M j, Y', strtotime($date));
+
+                if (($slot['status'] == 'available' || $slot['status'] == 'cancelled') && strtotime("$date $slot[start]") > time()) { ?>
+                  <a href="reservation_form.php?<?php echo http_build_query(['room' => $room_code, 'date' => $day, 'start_time' => date('g:i A', strtotime($slot['start'])), 'end_time' => date('g:i A', strtotime($slot['end']))]) ?>"
+                    class="btn btn-brand text-white fw-semibold w-100 d-inline-flex align-items-center justify-content-center gap-2">
+                    <i data-lucide="calendar-plus" width="18" height="18"></i>Reserve
+                  </a>
+                <?php } else if ($slot['status'] == 'unavailable' && $slot['section'] == $account['section'] && strtotime("$date $slot[class_start]") > time()) { ?>
+                  <a href="report_cancellation.php?<?php echo http_build_query(['room' => $room_code, 'date' => $day, 'time' => slot_label($slot['class_start'], $slot['class_end'])]) ?>"
+                    class="btn btn-outline-brand fw-semibold w-100 d-inline-flex align-items-center justify-content-center gap-2">
+                    <i data-lucide="flag" width="18" height="18"></i>Report cancellation
+                  </a>
+              <?php }
+              } ?>
             </div>
           </div>
         <?php } ?>

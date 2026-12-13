@@ -1,4 +1,5 @@
 <?php
+date_default_timezone_set("Asia/Manila");
 include "shared/data/rooms.php";
 include "shared/auth/user.php";
 include "shared/layout/sidebar.php";
@@ -25,7 +26,15 @@ foreach ($rooms as $r) {
 
 $date_value = trim($_POST['date'] ?? ($_GET['date'] ?? date('M j, Y')));
 $time_value = trim($_POST['time'] ?? ($_GET['time'] ?? '2:30 – 4:00 PM'));
-$section = trim($_POST['section'] ?? '');
+// section comes from the account, times from that section's schedule
+$section = $account['section'];
+$stmt = $pdo->prepare("SELECT DISTINCT c.start_time, c.end_time FROM class_schedules c JOIN sections s USING (section_id)
+  WHERE s.name = ? AND c.is_active ORDER BY 1");
+$stmt->execute([$section]);
+$times = [];
+foreach ($stmt->fetchAll() as $t) {
+  $times[] = slot_label($t['start_time'], $t['end_time']);
+}
 $report_type = trim($_POST['type'] ?? 'cancelled');
 $reason = trim($_POST['reason'] ?? '');
 
@@ -83,8 +92,13 @@ include "shared/layout/head.php";
               <div class="position-relative">
                 <i data-lucide="door-open" width="18" height="18"
                   class="field-icon position-absolute top-50 translate-middle-y ms-3 pe-none"></i>
-                <input type="text" id="room-input" name="room" class="form-control field-input"
-                  value="<?php echo htmlspecialchars($room_code) ?>" required>
+                <select id="room-input" name="room" class="form-select select-field" required>
+                  <?php foreach ($rooms as $r) { ?>
+                    <option <?php if ($r['code'] == $room_code) { echo 'selected'; } ?>><?php echo $r['code'] ?></option>
+                  <?php } ?>
+                </select>
+                <i data-lucide="chevron-down" width="18" height="18"
+                  class="select-chevron position-absolute top-50 translate-middle-y me-3 end-0 pe-none"></i>
               </div>
             </div>
 
@@ -93,8 +107,8 @@ include "shared/layout/head.php";
               <div class="position-relative">
                 <i data-lucide="calendar" width="18" height="18"
                   class="field-icon position-absolute top-50 translate-middle-y ms-3 pe-none"></i>
-                <input type="text" id="date-input" name="date" class="form-control field-input"
-                  value="<?php echo htmlspecialchars($date_value) ?>" required>
+                <input id="date-input" class="form-control field-input"
+                  type="date" name="date" min="<?php echo date('Y-m-d') ?>" value="<?php echo date('Y-m-d', strtotime($date_value) ?: time()) ?>" required>
               </div>
             </div>
 
@@ -103,8 +117,14 @@ include "shared/layout/head.php";
               <div class="position-relative">
                 <i data-lucide="clock" width="18" height="18"
                   class="field-icon position-absolute top-50 translate-middle-y ms-3 pe-none"></i>
-                <input type="text" id="time-input" name="time" class="form-control field-input"
-                  value="<?php echo htmlspecialchars($time_value) ?>" required>
+                <select id="time-input" name="time" class="form-select select-field" required>
+                  <?php if (!$times) { ?><option value="">No classes in your schedule yet</option><?php } ?>
+                  <?php foreach ($times as $t) { ?>
+                    <option <?php if ($t == $time_value) { echo 'selected'; } ?>><?php echo $t ?></option>
+                  <?php } ?>
+                </select>
+                <i data-lucide="chevron-down" width="18" height="18"
+                  class="select-chevron position-absolute top-50 translate-middle-y me-3 end-0 pe-none"></i>
               </div>
             </div>
 
@@ -113,8 +133,8 @@ include "shared/layout/head.php";
               <div class="position-relative">
                 <i data-lucide="users" width="18" height="18"
                   class="field-icon position-absolute top-50 translate-middle-y ms-3 pe-none"></i>
-                <input type="text" id="section-input" name="section" class="form-control field-input"
-                  placeholder="e.g. BSIT 3-1" value="<?php echo htmlspecialchars($section) ?>" required>
+                <input id="section-input" class="form-control field-input"
+                  type="text" value="<?php echo htmlspecialchars($section) ?>" readonly>
               </div>
             </div>
           </div>

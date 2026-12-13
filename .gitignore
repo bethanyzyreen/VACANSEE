@@ -1,0 +1,12 @@
+.env
+.env.*
+!.env.example
+
+*.log
+*.sql.bak
+*.sql.gz
+
+.DS_Store
+Thumbs.db
+
+shared/core/db.php

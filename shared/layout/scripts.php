@@ -11,3 +11,4 @@
   }
 
 </script>
+<script src="assets/js/navigation.js"></script>

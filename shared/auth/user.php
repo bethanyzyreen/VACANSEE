@@ -1,2 +1,48 @@
 <?php
-$user = ['name' => 'Juan Dela Cruz'];
+
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
+$page = basename($_SERVER["PHP_SELF"]);
+$user = ["name" => "Guest", "role" => "guest", "label" => "View only"];
+
+if (isset($_SESSION["user_id"])) {
+    include "shared/core/db.php";
+    $stmt = $pdo->prepare("SELECT u.full_name, u.role, u.must_change_password, s.name AS section
+    FROM users u LEFT JOIN sections s USING (section_id) WHERE u.user_id = ?");
+    $stmt->execute([$_SESSION["user_id"]]);
+    $account = $stmt->fetch();
+
+    if ($account["must_change_password"]) {
+        header("Location: change_password.php");
+        exit;
+    }
+
+    $labels = ["class_rep" => "Class Rep", "class_president" => "Class President", "admin" => "Administrator"];
+    $user = ["name" => $account["full_name"], "role" => $account["role"], "label" => $labels[$account["role"]]];
+    if ($account["section"]) {
+        $user["label"] .= " · " . $account["section"];
+    }
+} else if ($page != "rooms.php" && $page != "room_details.php") {
+    header("Location: login.php");
+    exit;
+}
+
+// by role pages
+$access = [
+    "reservation_form.php" => "class_rep",
+    "report_cancellation.php" => "class_rep",
+    "my_requests.php" => "class_rep",
+    "add_schedule.php" => "class_president",
+    "edit_class.php" => "class_president",
+    "schedule_added.php" => "class_president",
+    "cancellation_reports.php" => "class_president",
+    "admin_dashboard.php" => "admin",
+    "reservation_activity.php" => "admin",
+    "rooms_schedules.php" => "admin",
+    "records.php" => "admin",
+];
+if (isset($access[$page]) && $access[$page] != $user["role"]) {
+    header("Location: rooms.php");
+    exit;
+}

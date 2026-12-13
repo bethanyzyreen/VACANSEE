@@ -33,13 +33,17 @@ if (isset($_GET['time']) && isset($time_slots[$_GET['time']])) {
   $time = $_GET['time'];
 }
 
+$at = $time == "now" ? date("H:i") : $time;
+$date = date("Y-m-d", strtotime($day == "Today" ? "today" : $day));
+$rooms = load_rooms($pdo, $date, $at);
+
 $status_filters = ['all' => ['label' => 'All', 'icon' => 'layout-grid']] + $statuses;
 $keep = build_query(['day' => $day, 'time' => $time]);
 
 
 $shown = [];
 foreach ($rooms as $r) {
-  if ($r['building'] == $building && $r['floor'] == $floor && ($status == "all" || $r['status'] == $status)) {
+  if ($status == "all" || $r['status'] == $status) {
     $shown[] = $r;
   }
 }
@@ -86,33 +90,40 @@ include "shared/layout/head.php";
           <?php render_select_field('clock', 'time', $time_slots, $time); ?>
         </form>
 
-        <div class="d-flex flex-wrap gap-2 ms-auto">
+        <div class="room-status-filters d-flex flex-wrap gap-2 ms-auto">
           <?php foreach ($status_filters as $key => $f) { ?>
             <a href="?<?php echo build_query(['building' => $building, 'floor' => $floor, 'status' => $key, 'day' => $day, 'time' => $time]) ?>"
-              class="filter-pill btn btn-sm rounded-pill fw-semibold px-3 d-inline-flex align-items-center gap-2 <?php echo $key == 'all' ? 'filter-all' : 'status-pill status-' . $key ?> <?php if ($key == $status) { echo 'active'; } ?>">
+              class="filter-pill btn btn-sm rounded-pill fw-semibold px-3 d-inline-flex align-items-center gap-2 <?php echo $key == 'all' ? 'filter-all' : 'status-pill status-' . $key ?> <?php if ($key == $status) {
+                                                                                                                                                                                              echo 'active';
+                                                                                                                                                                                            } ?>">
               <i data-lucide="<?php echo $f['icon'] ?>" width="16" height="16"></i><?php echo $f['label'] ?>
             </a>
           <?php } ?>
         </div>
       </div>
-      
+
 
       <div class="room-grid row row-cols-1 row-cols-md-2 row-cols-xl-3 g-3 flex-grow-1">
         <?php foreach ($shown as $room) {
-            render_room_card($room, $statuses);
+          render_room_card($room, $statuses, $room['building'] == $building && $room['floor'] == $floor);
         } ?>
       </div>
+      <div id="no-rooms" class="d-none text-center text-muted-brand py-5">No rooms found.</div>
     </main>
   </div>
 
   <?php include "shared/layout/scripts.php"; ?>
   <script>
-    document.getElementById("search").addEventListener("input", function (e) {
-      var q = e.target.value.toLowerCase().trim();
+    document.getElementById("search").addEventListener("input", function(e) {
+      var q = e.target.value.toLowerCase().replace(/[\s-]/g, "");
       var items = document.querySelectorAll(".room-item");
+      var found = 0;
       for (var i = 0; i < items.length; i++) {
-        items[i].classList.toggle("d-none", items[i].dataset.name.indexOf(q) == -1);
+        var show = q == "" ? items[i].dataset.here == "1" : items[i].dataset.name.replace(" ", "").indexOf(q) > -1;
+        items[i].style.display = show ? "" : "none";
+        if (show) found++;
       }
+      document.getElementById("no-rooms").classList.toggle("d-none", found > 0);
     });
   </script>
 </body>

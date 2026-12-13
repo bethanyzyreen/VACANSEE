@@ -1,4 +1,17 @@
 <?php
+session_start();
+
+if ($_SERVER["REQUEST_METHOD"] === "POST") {
+  $_SESSION = [];
+  if (ini_get("session.use_cookies")) {
+    $p = session_get_cookie_params();
+    setcookie(session_name(), "", time() - 42000, $p["path"], $p["domain"], $p["secure"], $p["httponly"]);
+  }
+  session_destroy();
+  header("Location: login.php");
+  exit;
+}
+
 $title = "Log out";
 include "shared/layout/head.php";
 ?>
@@ -23,10 +36,12 @@ include "shared/layout/head.php";
         class="btn btn-outline-brand fw-semibold px-4 d-inline-flex align-items-center justify-content-center gap-2">
         <i data-lucide="arrow-left" width="18" height="18"></i>Stay
       </a>
-      <a href="login.php"
-        class="btn btn-brand text-white fw-semibold px-4 d-inline-flex align-items-center justify-content-center gap-2">
-        <i data-lucide="log-out" width="18" height="18"></i>Log out
-      </a>
+      <form method="post" class="m-0">
+        <button type="submit"
+          class="btn btn-brand text-white fw-semibold px-4 d-inline-flex align-items-center justify-content-center gap-2">
+          <i data-lucide="log-out" width="18" height="18"></i>Log out
+        </button>
+      </form>
     </div>
   </div>
 

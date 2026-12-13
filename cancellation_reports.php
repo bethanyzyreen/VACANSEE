@@ -61,9 +61,16 @@ include "shared/layout/head.php";
       </div>
 
       <?php if ($notice !== '') { ?>
-        <div class="alert alert-success d-flex align-items-center gap-2 py-2 mb-0" role="status">
-          <i data-lucide="circle-check-big" width="20" height="20"></i>
-          <div><?php echo $escape($notice) ?></div>
+        <div class="toast-container position-fixed bottom-0 end-0 p-3">
+          <div id="cancellation-report-toast" class="toast text-bg-success border-0" role="status" aria-live="polite" aria-atomic="true">
+            <div class="d-flex">
+              <div class="toast-body d-flex align-items-center gap-2">
+                <i data-lucide="circle-check-big" width="20" height="20"></i>
+                <?php echo $escape($notice) ?>
+              </div>
+              <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+            </div>
+          </div>
         </div>
       <?php } ?>
 
@@ -104,5 +111,12 @@ include "shared/layout/head.php";
   </div>
 
   <?php include "shared/layout/scripts.php"; ?>
+  <?php if ($notice !== '') { ?>
+    <script>
+      bootstrap.Toast.getOrCreateInstance(document.getElementById('cancellation-report-toast'), {
+        delay: 5000
+      }).show();
+    </script>
+  <?php } ?>
 </body>
 </html>
