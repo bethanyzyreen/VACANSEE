@@ -1,5 +1,4 @@
 <?php
-session_start();
 include __DIR__ . "/../shared/data/rooms.php";
 include __DIR__ . "/../shared/auth/user.php";
 include __DIR__ . "/../shared/layout/sidebar.php";

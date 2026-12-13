@@ -4,13 +4,11 @@ include __DIR__ . "/../shared/auth/user.php";
 include __DIR__ . "/../shared/layout/sidebar.php";
 
 $notification_statuses = [
-  'approved' => ['label' => 'Approved', 'icon' => 'circle-check-big', 'class' => 'status-available'],
   'confirmed' => ['label' => 'Confirmed', 'icon' => 'circle-check-big', 'class' => 'status-available'],
   'cancelled' => ['label' => 'Cancelled Schedule', 'icon' => 'calendar-x', 'class' => 'status-cancelled'],
   'rejected' => ['label' => 'Rejected', 'icon' => 'circle-x', 'class' => 'status-rejected'],
   'reserved' => ['label' => 'Reserved', 'icon' => 'door-open', 'class' => 'status-available'],
   'withdrawn' => ['label' => 'Withdrawn', 'icon' => 'circle-x', 'class' => 'status-unavailable'],
-
 ];
 
 $notifications = [];

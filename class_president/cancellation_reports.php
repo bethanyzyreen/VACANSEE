@@ -6,24 +6,13 @@ include __DIR__ . "/../shared/layout/sidebar.php";
 $me = executeQuery("SELECT section_id FROM users WHERE user_id = ?", [$_SESSION['user_id']])->fetch();
 
 if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && isset($_POST['reservation_id'], $_POST['decision'])) {
-  $decision = $_POST['decision'];
-  if (in_array($decision, ['cancelled'], true)) {
-    $done = executeQuery(
-      "UPDATE reservations r SET status = 'cancelled'
-      FROM classrooms c
-      WHERE c.classroom_id = r.classroom_id AND r.reservation_id = ? AND r.section_id = ?
-        AND r.status = 'approved' AND (r.reservation_date + r.start_time) > ?::timestamp
-      RETURNING r.user_id, c.code, r.reservation_date, r.start_time, r.end_time",
-      [(int) $_POST['reservation_id'], $me['section_id'], date('Y-m-d H:i:s')]
-    )->fetch();
-    if ($done) {
-      $when = str_replace('-', ' ', $done['code']) . " on " . date('M j', strtotime($done['reservation_date'])) . ", " . slot_label($done['start_time'], $done['end_time']);
-      $notify = $pdo->prepare("INSERT INTO notifications (user_id, message) VALUES (?, ?)");
-      $notify->execute([$done['user_id'], "Your reservation for $when was $decision by your class president."]);
-      $notify->execute([$_SESSION['user_id'], "The reservation for $when was $decision by you."]);
-      $pdo->prepare("INSERT INTO notifications (user_id, message) SELECT user_id, ? FROM users WHERE role = 'admin'")
-        ->execute(["The reservation for $when was $decision by the class president."]);
-      $_SESSION['cancellation_reports_notice'] = "Reservation for $when was $decision.";
+  if ($_POST['decision'] === 'cancelled') {
+    $result = executeQuery(
+      "SELECT president_cancel_reservation(?::int, ?, ?::timestamp)",
+      [(int) $_POST['reservation_id'], $_SESSION['user_id'], date('Y-m-d H:i:s')]
+    )->fetchColumn();
+    if ($result) {
+      $_SESSION['cancellation_reports_notice'] = $result;
     }
   }
   header('Location: cancellation_reports.php');
@@ -33,27 +22,12 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && isset($_POST['reservation_i
 if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && isset($_POST['report_index'], $_POST['decision'])
   && in_array($_POST['decision'], ['confirmed', 'rejected'], true)
 ) {
-  $id = (int) $_POST['report_index'];
-  $decision = $_POST['decision'];
-  $report = executeQuery("SELECT cr.user_id, cr.class_date, c.code, s.start_time, s.end_time
-    FROM cancellation_reports cr
-    JOIN class_schedules s USING (schedule_id)
-    JOIN classrooms c ON c.classroom_id = s.classroom_id
-    WHERE cr.report_id = ? AND cr.status = 'pending' AND s.section_id = ?", [$id, $me['section_id']])->fetch();
-
-  if ($report) {
-    $room = str_replace('-', ' ', $report['code']);
-    $day = date('M j', strtotime($report['class_date']));
-    $pdo->beginTransaction();
-    $pdo->prepare("UPDATE cancellation_reports SET status = ?, confirmed_by = ?, decided_at = CURRENT_TIMESTAMP WHERE report_id = ?")
-      ->execute([$decision, $_SESSION['user_id'], $id]);
-
-    $pdo->prepare("INSERT INTO notifications (user_id, message) VALUES (?, ?)")
-      ->execute([$report['user_id'], "Your cancellation report for $room on $day was $decision by your class president."]);
-    $pdo->prepare("INSERT INTO activity_logs (user_id, action) VALUES (?, ?)")
-      ->execute([$_SESSION['user_id'], ucfirst($decision) . " cancellation report #$id ($room, $day)"]);
-    $pdo->commit();
-    $_SESSION['cancellation_reports_notice'] = "Report for $room on $day was $decision.";
+  $result = executeQuery(
+    "SELECT decide_cancellation_report(?::int, ?, ?)",
+    [(int) $_POST['report_index'], $_SESSION['user_id'], $_POST['decision']]
+  )->fetchColumn();
+  if ($result) {
+    $_SESSION['cancellation_reports_notice'] = $result;
   }
   header('Location: cancellation_reports.php');
   exit;

@@ -12,9 +12,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
   if ($account && password_verify($_POST["password"], $account["password_hash"])) {
     session_regenerate_id(true);
     $_SESSION["user_id"] = $account["user_id"];
-    $_SESSION["name"] = $account["full_name"];
     $_SESSION["role"] = $account["role"];
-    $_SESSION["must_change_password"] = $account["must_change_password"];
 
     if ($account["must_change_password"]) {
       header("Location: change_password.php");
@@ -87,12 +85,6 @@ include __DIR__ . "/../shared/layout/head.php";
               <i data-lucide="log-in" width="20" height="20"></i>Log in
             </button>
           </form>
-
-          <!-- not needed (account is alr in the db)
-          <div class="text-center mt-3">
-            No account yet?
-            <a href="signup.php" class="fw-bold text-decoration-none">Sign up</a>
-          </div> -->
 
           <div class="text-center mt-3">
             <a href="rooms.php" class="fw-semibold text-decoration-none">View rooms without logging in</a>

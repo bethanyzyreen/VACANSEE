@@ -1,6 +1,4 @@
 <?php
-session_start();
-date_default_timezone_set('Asia/Manila');
 include __DIR__ . "/../shared/data/rooms.php";
 include __DIR__ . "/../shared/auth/user.php";
 include __DIR__ . "/../shared/layout/sidebar.php";
@@ -71,13 +69,7 @@ if ($is_post) {
   if (!$own) {
     $error = 'That class was not found in your section.';
   } elseif ($id > 0 && ($_POST['action'] ?? '') === 'delete') {
-    $pdo->prepare("UPDATE class_schedules SET is_active = FALSE WHERE schedule_id = ? AND section_id = ?")
-      ->execute([$id, $section_id]);
-    $what = "$current[subject] ($current[room], $current[day] $current[start] - $current[end])";
-    $pdo->prepare("INSERT INTO activity_logs (user_id, action) VALUES (?, ?)")
-      ->execute([$_SESSION['user_id'], "Deleted class $what of $section"]);
-    $pdo->prepare("INSERT INTO notifications (user_id, message) SELECT user_id, ? FROM users WHERE section_id = ? AND role = 'class_rep'")
-      ->execute(["$section class removed from the schedule: $what", $section_id]);
+    executeQuery("SELECT delete_class_schedule(?::int, ?)", [$id, $_SESSION['user_id']]);
     header('Location: edit_class.php?deleted=1');
     exit;
   } else {
@@ -109,23 +101,9 @@ if ($is_post) {
       $error = 'Choose a valid room.';
     } else {
       try {
-        $values = [$room_id, $day_no, date('H:i', $start), date('H:i', $end), $update['subject'], $update['instructor'] ?: null, $update['semester']];
-        if ($id === 0) {
-          $stmt = $pdo->prepare("INSERT INTO class_schedules (classroom_id, day_of_week, start_time, end_time, subject, instructor, semester, section_id)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING schedule_id");
-          $stmt->execute(array_merge($values, [$section_id]));
-          $id = (int) $stmt->fetchColumn();
-        } else {
-          $pdo->prepare("UPDATE class_schedules SET classroom_id = ?, day_of_week = ?, start_time = ?, end_time = ?, subject = ?, instructor = ?, semester = ?
-            WHERE schedule_id = ? AND section_id = ?")
-            ->execute(array_merge($values, [$id, $section_id]));
-        }
-        $verb = $adding ? 'added' : 'updated';
-        $what = "$update[subject] ($update[room], $update[day] " . date('g:i A', $start) . ' - ' . date('g:i A', $end) . ')';
-        $pdo->prepare("INSERT INTO activity_logs (user_id, action) VALUES (?, ?)")
-          ->execute([$_SESSION['user_id'], ucfirst($verb) . " class $what of $section"]);
-        $pdo->prepare("INSERT INTO notifications (user_id, message) SELECT user_id, ? FROM users WHERE section_id = ? AND role = 'class_rep'")
-          ->execute(["$section class $verb: $what", $section_id]);
+        $stmt = $pdo->prepare("SELECT save_class_schedule(?::int, ?, ?, ?::int, ?::time, ?::time, ?, ?, ?)");
+        $stmt->execute([$id, $_SESSION['user_id'], str_replace(' ', '-', $update['room']), $day_no, date('H:i', $start), date('H:i', $end), $update['subject'], $update['instructor'] ?: null, $update['semester']]);
+        $id = (int) $stmt->fetchColumn();
         header("Location: edit_class.php?class=$id&" . ($adding ? 'added=1' : 'saved=1'));
         exit;
       } catch (PDOException $e) {
@@ -142,7 +120,6 @@ $instructor_options = $pdo->query("SELECT DISTINCT instructor FROM class_schedul
 if ($current['instructor'] !== '' && !in_array($current['instructor'], $instructor_options, true)) $instructor_options[] = $current['instructor'];
 
 $roomMeta = array_values(array_filter($rooms, static fn($room) => $room['code'] === $current['room']));
-$buildingName = $roomMeta ? ($buildings[$roomMeta[0]['building']]['name'] ?? 'New Building') : 'New Building';
 $date = date('N') == array_search($current['day'], $day_names) ? date('Y-m-d') : date('Y-m-d', strtotime('next ' . $current['day']));
 $time_value = static fn($t) => $t === '' ? '' : date('H:i', strtotime($t));
 $building_key = $roomMeta ? $roomMeta[0]['building'] : 'new';
@@ -168,10 +145,8 @@ include __DIR__ . "/../shared/layout/head.php";
   .edit-main {
     flex: 1;
     min-width: 0;
-    min-height: 0;
     min-height: 100vh;
     box-sizing: border-box;
-    padding-bottom: 0;
     display: flex;
     flex-direction: column;
     gap: 20px
@@ -213,8 +188,6 @@ include __DIR__ . "/../shared/layout/head.php";
   .edit-columns {
     flex: 1;
     min-height: 0;
-    margin-bottom: 0;
-    padding-bottom: 0;
     display: grid;
     grid-template-columns: minmax(0, 1.8fr) minmax(340px, 1fr);
     gap: 20px
@@ -501,9 +474,7 @@ include __DIR__ . "/../shared/layout/head.php";
 
     .edit-columns {
       grid-template-columns: 1fr;
-      gap: 24px;
-      margin-bottom: 0;
-      padding-bottom: 0
+      gap: 24px
     }
 
     .edit-form,

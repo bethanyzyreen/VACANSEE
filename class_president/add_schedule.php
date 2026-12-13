@@ -1,5 +1,4 @@
 <?php
-session_start();
 include __DIR__ . "/../shared/data/rooms.php";
 include __DIR__ . "/../shared/auth/user.php";
 include __DIR__ . "/../shared/layout/sidebar.php";
@@ -40,9 +39,7 @@ function save_rows(PDO $pdo, array $rows, int $section_id, string $semester, boo
     'sun' => 7
   ];
   $room_ids = $pdo->query("SELECT code, classroom_id FROM classrooms")->fetchAll(PDO::FETCH_KEY_PAIR);
-  $insert = $pdo->prepare("INSERT INTO class_schedules
-    (classroom_id, section_id, semester, day_of_week, start_time, end_time, subject, instructor)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?)");
+  $insert = $pdo->prepare("SELECT add_class_schedule(?, ?, ?, ?::int, ?::time, ?::time, ?, ?)");
 
   $pdo->beginTransaction();
   foreach ($rows as &$row) {
@@ -61,26 +58,18 @@ function save_rows(PDO $pdo, array $rows, int $section_id, string $semester, boo
     } elseif (!$room) {
       $row['reason'] = 'Unknown room';
     } else {
-      $pdo->exec("SAVEPOINT one_class");
-      try {
-        $insert->execute([
-          $room,
-          $section_id,
-          $semester,
-          $day,
-          date('H:i', $start),
-          date('H:i', $end),
-          $row['subject'],
-          $row['instructor'] ?? ''
-        ]);
-        $pdo->exec("RELEASE SAVEPOINT one_class");
-        $row['conflict'] = false;
-        $row['reason'] = '';
-      } catch (PDOException $e) {
-        $pdo->exec("ROLLBACK TO SAVEPOINT one_class");
-        $row['reason'] = preg_match('/Schedule conflict: ([^\n]+)/', $e->getMessage(), $m)
-          ? ucfirst($m[1]) : 'Could not save this class';
-      }
+      $insert->execute([
+        $room,
+        $section_id,
+        $semester,
+        $day,
+        date('H:i', $start),
+        date('H:i', $end),
+        $row['subject'],
+        $row['instructor'] ?? ''
+      ]);
+      $row['reason'] = (string) $insert->fetchColumn();
+      $row['conflict'] = $row['reason'] !== '';
     }
   }
   unset($row);
@@ -103,12 +92,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && ($_POST['action'] ?? '') ==
     $conflicts = count(array_filter($rows, static fn($r) => $r['conflict']));
     $saved = count($rows) - $conflicts;
 
-    $pdo->prepare("INSERT INTO activity_logs (user_id, action) VALUES (?, ?)")
-      ->execute([$_SESSION['user_id'], "Added $saved class(es) to the $section schedule"]);
-    if ($conflicts > 0) {
-      $pdo->prepare("INSERT INTO notifications (user_id, message) VALUES (?, ?)")
-        ->execute([$_SESSION['user_id'], "$conflicts class(es) in your schedule upload were not added because of conflicts."]);
-    }
+    executeQuery("SELECT record_schedule_upload(?, ?, ?::int, ?::int)", [$_SESSION['user_id'], $section, $saved, $conflicts]);
 
     $_SESSION['schedule_added'] = ['section' => $section, 'semester' => $pending['semester'], 'count' => $saved, 'conflicts' => $conflicts];
     unset($_SESSION['schedule_review']);
@@ -139,8 +123,6 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && ($_POST['action'] ?? '') ==
       }
       if (!$rows) $error = "The file has no schedule rows.";
       else {
-
-        unset($row);
         $rows = save_rows($pdo, $rows, $section_id, $semester, false);
         $_SESSION['schedule_review'] = ['section' => $section, 'semester' => $semester, 'filename' => basename($_FILES['schedule_file']['name']), 'rows' => $rows];
         $review = true;
@@ -237,7 +219,7 @@ include __DIR__ . "/../shared/layout/head.php";
             </table>
           </div>
           <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 pt-2"><a href="class_president/add_schedule.php?change=1" class="btn btn-outline-brand px-4" onclick="document.getElementById('cancel-review').requestSubmit(); return false;">Choose another file</a>
-            <form id="cancel-review" method="post" action="class_president/add_schedule.php?clear=1"><input type="hidden" name="action" value="cancel"></form>
+            <form id="cancel-review" method="post" action="class_president/add_schedule.php"><input type="hidden" name="action" value="cancel"></form>
             <form method="post"><input type="hidden" name="action" value="confirm"><button class="btn btn-brand text-white fw-semibold px-4" type="submit">Add <?php echo $addCount ?> classes to schedule</button></form>
           </div>
         </div>
