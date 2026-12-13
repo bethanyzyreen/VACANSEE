@@ -25,7 +25,7 @@ if (isset($_SESSION['user_id'])) {
       $st = 'confirmed';
     } elseif (stripos($msg, 'was rejected') !== false) {
       $st = 'rejected';
-    } elseif (stripos($msg, 'cancellation') !== false) {
+    } elseif (stripos($msg, 'cancellation') !== false || stripos($msg, 'was cancelled') !== false) {
       $st = 'cancelled';
     }
     $notifications[] = ['status' => $st, 'message' => $msg, 'date' => date('M j, g:i A', strtotime($n['created_at']))];

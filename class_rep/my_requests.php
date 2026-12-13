@@ -48,7 +48,7 @@ foreach ($stmt as $r) {
     'date' => date('M j, Y', strtotime($r['d'])),
     'time' => slot_label($r['start_time'], $r['end_time']),
     'type' => 'Reservation',
-    'status' => $r['status'] == 'cancelled' ? 'withdrawn' : $r['status'],
+    'status' => $r['president_decision'] ?? ($r['status'] == 'cancelled' ? 'withdrawn' : $r['status']),
     'can_withdraw' => $upcoming && in_array($r['status'], ['pending', 'approved']),
     'created' => $r['created_at'],
   ];
