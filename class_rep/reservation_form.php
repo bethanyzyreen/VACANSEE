@@ -43,7 +43,7 @@ function slot_problem(string $room, string $date, string $start, string $end): s
     return "Room not found.";
   }
   $status = executeQuery("SELECT room_status(?, ?::date, ?::time, ?::time)", [$id, date('Y-m-d', $d), date('H:i', $s), date('H:i', $e)])->fetchColumn();
-  return $status == 'available' ? "" : "This room is not available at that time.";
+  return in_array($status, ['available', 'cancelled']) ? "" : "This room is not available at that time.";
 }
 
 if (isset($_GET['check'])) {
