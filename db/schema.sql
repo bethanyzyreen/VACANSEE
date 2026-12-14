@@ -1,4 +1,4 @@
--- Tables, seed data, accounts
+-- tables seed data accounts
 
 SET client_encoding = 'UTF8';
 BEGIN;
@@ -6,7 +6,7 @@ BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
 CREATE EXTENSION IF NOT EXISTS btree_gist;
 
--- Tables
+-- core database tables
 CREATE TABLE sections (
   section_id  SERIAL PRIMARY KEY,
   name        VARCHAR(30) NOT NULL UNIQUE
@@ -40,7 +40,8 @@ CREATE TABLE class_schedules (
   classroom_id INT NOT NULL REFERENCES classrooms,
   section_id   INT NOT NULL REFERENCES sections,
   semester     VARCHAR(30)  NOT NULL,
-  day_of_week  SMALLINT     NOT NULL CHECK (day_of_week BETWEEN 1 AND 7), -- 1 = Monday
+-- monday is day one
+  day_of_week  SMALLINT     NOT NULL CHECK (day_of_week BETWEEN 1 AND 7),
   start_time   TIME         NOT NULL,
   end_time     TIME         NOT NULL,
   subject      VARCHAR(100) NOT NULL,
@@ -99,7 +100,7 @@ CREATE TABLE activity_logs (
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
--- Block overlapping classes
+-- block overlapping classes
 CREATE FUNCTION check_schedule_overlap() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
   IF NOT NEW.is_active THEN RETURN NEW; END IF;
@@ -126,7 +127,7 @@ END $$;
 CREATE TRIGGER trg_schedule_overlap BEFORE INSERT OR UPDATE ON class_schedules
 FOR EACH ROW EXECUTE FUNCTION check_schedule_overlap();
 
--- Seed data
+-- insert seed records
 INSERT INTO sections (name) VALUES ('BSIT 3-1'), ('BSIT 3-2'), ('BSIT 2-1');
 
 INSERT INTO classrooms (code, building_name, floor)
@@ -139,7 +140,7 @@ FROM (VALUES
 ) AS v(prefix, building, floor, first_no, last_no),
 LATERAL generate_series(v.first_no, v.last_no) AS n;
 
--- Roles and permissions
+-- configure database roles
 DO $$ BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'vacansee_app') THEN
     CREATE ROLE vacansee_app NOLOGIN;
@@ -147,7 +148,7 @@ DO $$ BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'vacansee_viewer') THEN
     CREATE ROLE vacansee_viewer NOLOGIN;
   END IF;
-  -- Then run: \password vacansee_web
+-- set web role password
   IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'vacansee_web') THEN
     CREATE ROLE vacansee_web LOGIN IN ROLE vacansee_app;
   END IF;
@@ -159,7 +160,7 @@ GRANT SELECT, INSERT, UPDATE ON ALL TABLES IN SCHEMA public TO vacansee_app;
 GRANT USAGE ON ALL SEQUENCES IN SCHEMA public TO vacansee_app;
 GRANT SELECT ON sections, classrooms, class_schedules TO vacansee_viewer;
 
--- Accounts
+-- create section accounts
 CREATE FUNCTION create_section_accounts(p_section TEXT)
 RETURNS TABLE (section TEXT, user_id TEXT, temp_password TEXT)
 LANGUAGE plpgsql AS $$
@@ -194,7 +195,7 @@ DO $$ BEGIN
   PERFORM create_section_accounts(name) FROM sections ORDER BY section_id;
 END $$;
 
--- Temporary development passwords
+-- temporary development passwords
 UPDATE users SET password_hash = crypt(CASE user_id
       WHEN 'PRES-0301-ST-0' THEN 'cpres_1313' ELSE 'crep_1313' END, gen_salt('bf'))
 WHERE user_id IN ('PRES-0301-ST-0', 'REP-0301-ST-0');

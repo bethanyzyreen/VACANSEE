@@ -1,48 +1,21 @@
--- =====================================================================
--- VACANSEE  |  Requirement 6: Database triggers
--- Run AFTER schema.sql, updated.sql and generate_data.sql:
---
---   pgAdmin : Query Tool -> open this file -> press F5
---   psql    : psql -U postgres -d vacansee -f triggers.sql
---
--- Safe to re-run (CREATE OR REPLACE / DROP TRIGGER IF EXISTS).
---
--- Triggers created
---   1. trg_reservations_validate  BEFORE INSERT/UPDATE  reservations
---        data validation + status rules
---   2. trg_reservations_audit     AFTER  INSERT/UPDATE/DELETE reservations
---      trg_schedules_audit        AFTER  INSERT/UPDATE/DELETE class_schedules
---      trg_reports_audit          AFTER  INSERT/UPDATE/DELETE cancellation_reports
---        audit logging into audit_log (who, what, old values, new values)
---   3. trg_reservations_usage     AFTER  INSERT/UPDATE/DELETE reservations
---        automatic calculation: keeps room_usage_daily up to date
---   (existing) trg_schedule_overlap in schema.sql: conflict prevention
---
--- NOTE: do NOT re-run generate_data.sql while these triggers are enabled
--- (it would fire them 1,000,000 times and its past-dated rows would be
--- rejected). To reload data:
---     1) ALTER TABLE reservations DISABLE TRIGGER USER;
---     2) run generate_data.sql
---     3) ALTER TABLE reservations ENABLE TRIGGER USER;
---     4) re-run this file to rebuild room_usage_daily.
--- =====================================================================
+-- database trigger definitions
 
 SET client_encoding = 'UTF8';
 BEGIN;
 
--- Stop writes while the summary table is rebuilt, so it cannot miss a row
+-- stop writes during rebuild
 LOCK TABLE reservations IN SHARE ROW EXCLUSIVE MODE;
 
--- ---------------------------------------------------------------------
--- Tables used by the triggers
--- ---------------------------------------------------------------------
+-- tables used triggers
 CREATE TABLE IF NOT EXISTS audit_log (
   audit_id    BIGSERIAL PRIMARY KEY,
   table_name  TEXT        NOT NULL,
   operation   TEXT        NOT NULL CHECK (operation IN ('INSERT','UPDATE','DELETE')),
   record_id   TEXT        NOT NULL,
-  old_data    JSONB,                       -- UPDATE: changed columns only; DELETE: whole row
-  new_data    JSONB,                       -- UPDATE: changed columns only; INSERT: whole row
+-- changed columns for updates
+  old_data    JSONB,
+-- complete data for inserts
+  new_data    JSONB,
   changed_by  TEXT        NOT NULL,
   changed_at  TIMESTAMPTZ NOT NULL DEFAULT clock_timestamp()
 );
@@ -56,9 +29,7 @@ CREATE TABLE IF NOT EXISTS room_usage_daily (
   PRIMARY KEY (classroom_id, usage_date)
 );
 
--- ---------------------------------------------------------------------
--- 1. VALIDATION trigger (BEFORE, row level)
--- ---------------------------------------------------------------------
+-- reservation validation trigger
 CREATE OR REPLACE FUNCTION trg_reservations_validate() RETURNS trigger
 LANGUAGE plpgsql AS $$
 DECLARE
@@ -81,7 +52,8 @@ BEGIN
         USING ERRCODE = 'check_violation';
     END IF;
 
-  ELSE  -- UPDATE
+-- handle reservation updates
+  ELSE
     IF OLD.status IN ('cancelled','rejected') AND NEW.status IS DISTINCT FROM OLD.status THEN
       RAISE EXCEPTION 'A % reservation cannot be reopened', OLD.status
         USING ERRCODE = 'check_violation';
@@ -101,13 +73,7 @@ CREATE TRIGGER trg_reservations_validate
 BEFORE INSERT OR UPDATE ON reservations
 FOR EACH ROW EXECUTE FUNCTION trg_reservations_validate();
 
--- ---------------------------------------------------------------------
--- 2. AUDIT trigger (AFTER, row level) - one generic function.
---    The primary-key column name is passed as the trigger argument.
---    changed_by = value of the optional session setting vacansee.user_id
---    (the app may run: SET vacansee.user_id = 'REP-0301-ST-0'),
---    otherwise the database login role.
--- ---------------------------------------------------------------------
+-- reservation audit trigger
 CREATE OR REPLACE FUNCTION trg_audit_row() RETURNS trigger
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $$
 DECLARE
@@ -121,15 +87,18 @@ BEGIN
     VALUES (TG_TABLE_NAME, TG_OP, v_new ->> TG_ARGV[0], v_new, v_actor);
 
   ELSIF TG_OP = 'UPDATE' THEN
-    IF NEW IS NOT DISTINCT FROM OLD THEN RETURN NULL; END IF;     -- nothing changed
+-- skip unchanged records
+    IF NEW IS NOT DISTINCT FROM OLD THEN RETURN NULL; END IF;
     SELECT jsonb_object_agg(n.key, n.value), jsonb_object_agg(n.key, to_jsonb(OLD) -> n.key)
     INTO v_new, v_old
     FROM jsonb_each(to_jsonb(NEW)) n
-    WHERE to_jsonb(OLD) -> n.key IS DISTINCT FROM n.value;         -- changed columns only
+-- changed columns only
+    WHERE to_jsonb(OLD) -> n.key IS DISTINCT FROM n.value;
     INSERT INTO audit_log (table_name, operation, record_id, old_data, new_data, changed_by)
     VALUES (TG_TABLE_NAME, TG_OP, to_jsonb(NEW) ->> TG_ARGV[0], v_old, v_new, v_actor);
 
-  ELSE  -- DELETE
+-- handle deleted records
+  ELSE
     v_old := to_jsonb(OLD);
     INSERT INTO audit_log (table_name, operation, record_id, old_data, changed_by)
     VALUES (TG_TABLE_NAME, TG_OP, v_old ->> TG_ARGV[0], v_old, v_actor);
@@ -152,10 +121,7 @@ CREATE TRIGGER trg_reports_audit
 AFTER INSERT OR UPDATE OR DELETE ON cancellation_reports
 FOR EACH ROW EXECUTE FUNCTION trg_audit_row('report_id');
 
--- ---------------------------------------------------------------------
--- 3. AUTOMATIC CALCULATION trigger (AFTER, row level)
---    room_usage_daily = active bookings and booked minutes per room/day.
--- ---------------------------------------------------------------------
+-- usage calculation trigger
 CREATE OR REPLACE FUNCTION trg_reservations_usage() RETURNS trigger
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $$
 BEGIN
@@ -185,7 +151,7 @@ AFTER INSERT OR DELETE OR UPDATE OF status, classroom_id, reservation_date, star
 ON reservations
 FOR EACH ROW EXECUTE FUNCTION trg_reservations_usage();
 
--- Build the summary from the rows that already exist (the 1M load)
+-- rebuild existing usage summary
 TRUNCATE room_usage_daily;
 INSERT INTO room_usage_daily (classroom_id, usage_date, active_bookings, booked_minutes)
 SELECT classroom_id, reservation_date, count(*),
@@ -194,9 +160,7 @@ FROM reservations
 WHERE status IN ('pending','approved')
 GROUP BY classroom_id, reservation_date;
 
--- ---------------------------------------------------------------------
--- Access: the audit trail is not readable by the web role; the summary is.
--- ---------------------------------------------------------------------
+-- control audit table access
 REVOKE ALL ON audit_log, room_usage_daily FROM PUBLIC;
 DO $$ BEGIN
   IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'vacansee_app') THEN

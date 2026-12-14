@@ -1,21 +1,14 @@
--- =====================================================================
--- VACANSEE | Requirement 6 demo: shows every trigger firing.
---   pgAdmin : Query Tool -> open this file -> press F5, then open the
---             "Messages" tab (next to "Data Output") to read the demo.
---   psql    : psql -U postgres -d vacansee -f triggers_demo.sql
---
--- Everything is rolled back at the end, so you can run it as many times
--- as you like without changing any data. It uses the real stored
--- procedures (create_reservation, withdraw_reservation).
--- =====================================================================
+-- trigger demonstration script
 DO $demo$
 DECLARE
   v_id  int;
   v_res text;
   r     record;
 BEGIN
-  BEGIN  -- inner block = a sub-transaction that is rolled back at the end
-    PERFORM set_config('vacansee.user_id', 'REP-0301-ST-0', true);  -- who the audit log credits
+-- create isolated subtransaction
+  BEGIN
+-- who audit log credits
+    PERFORM set_config('vacansee.user_id', 'REP-0301-ST-0', true);
 
     RAISE NOTICE '';
     RAISE NOTICE '=== 1. Create a reservation through the stored procedure ===';
@@ -87,9 +80,11 @@ BEGIN
       RAISE NOTICE '#% % % record % by %', r.audit_id, r.operation, r.table_name, r.record_id, r.changed_by;
     END LOOP;
 
-    RAISE EXCEPTION 'demo_rollback';        -- undo everything done above
+-- undo everything done above
+    RAISE EXCEPTION 'demo_rollback';
   EXCEPTION WHEN raise_exception THEN
-    IF SQLERRM <> 'demo_rollback' THEN RAISE; END IF;   -- a real error: do not hide it
+-- real error do hide
+    IF SQLERRM <> 'demo_rollback' THEN RAISE; END IF;
     RAISE NOTICE '';
     RAISE NOTICE 'Demo finished. All demo changes were rolled back.';
   END;

@@ -1,13 +1,6 @@
--- =====================================================================
--- VACANSEE | Verification of the 1,000,000-row load (requirement 1)
---
--- Run after generate_data.sql (it does not need triggers.sql).
--- pgAdmin shows only the LAST result of a script, so run the queries one at
--- a time: highlight a query and press F5 (or run the whole file in psql).
--- Good screenshots for your presentation.
--- =====================================================================
+-- million row verification checks
 
--- A) One table with every check
+-- one table every check
 SELECT 'total reservations' AS check, count(*)::text AS result FROM reservations
 UNION ALL SELECT 'table + index size',
        pg_size_pretty(pg_total_relation_size('reservations'))
@@ -31,17 +24,17 @@ UNION ALL SELECT 'overlapping active bookings, last 30 days + future (must be 0)
        WHERE a.status IN ('pending','approved') AND b.status IN ('pending','approved')
          AND a.reservation_date >= CURRENT_DATE - 30;
 
--- B) Status distribution
+-- reservation status distribution
 SELECT status, count(*) AS rows,
        round(100.0 * count(*) / sum(count(*)) OVER (), 1) AS pct
 FROM reservations GROUP BY status ORDER BY rows DESC;
 
--- C) Rows per year
+-- rows grouped by year
 SELECT extract(year FROM reservation_date)::int AS year, count(*) AS rows,
        min(reservation_date) AS first_day, max(reservation_date) AS last_day
 FROM reservations GROUP BY 1 ORDER BY 1;
 
--- D) Ten random rows, joined to their related tables
+-- ten random joined rows
 SELECT r.reservation_id, r.user_id, sec.name AS section, c.code AS room,
        r.reservation_date, r.start_time, r.end_time, r.subject, r.status
 FROM reservations r

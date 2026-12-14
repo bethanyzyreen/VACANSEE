@@ -1,7 +1,7 @@
--- Run after schema.sql
+-- additional database definitions
 BEGIN;
 
--- Room availability check
+-- room availability check
 CREATE OR REPLACE FUNCTION room_status(p_room INT, p_date DATE, p_start TIME, p_end TIME)
 RETURNS TEXT LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_temp AS $$
   WITH classes AS (
@@ -27,7 +27,7 @@ RETURNS TEXT LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_t
   END
 $$;
 
--- Message formatting helpers
+-- message formatting helpers
 CREATE OR REPLACE FUNCTION fmt_time12(p_time time) RETURNS text
 LANGUAGE sql STABLE AS $$
   SELECT to_char(DATE '2000-01-01' + p_time, 'FMHH12:MI AM')
@@ -54,7 +54,7 @@ LANGUAGE sql STABLE AS $$
       || fmt_time12(p_start) || ' - ' || fmt_time12(p_end) || ')'
 $$;
 
--- Drop old function versions
+-- drop old function versions
 DO $$
 DECLARE f regprocedure;
 BEGIN
@@ -65,7 +65,7 @@ BEGIN
   END LOOP;
 END $$;
 
--- Stored procedures for PHP
+-- stored procedures php
 CREATE OR REPLACE PROCEDURE change_password(p_user_id users.user_id%TYPE, p_hash text)
 LANGUAGE plpgsql AS $$
 BEGIN
@@ -92,7 +92,7 @@ BEGIN
   WHERE u.user_id = p_user_id;
   IF NOT FOUND THEN RAISE EXCEPTION 'Account not found'; END IF;
 
-  -- Cancelled classes are bookable
+-- cancelled classes are bookable
   IF room_status(v_room, p_date, p_start, p_end) NOT IN ('available', 'cancelled') THEN
     RAISE EXCEPTION 'Room is no longer available at that time';
   END IF;
@@ -183,7 +183,7 @@ BEGIN
   p_result := 'Reservation for ' || v_when || ' was cancelled.'; RETURN;
 END $$;
 
--- Decide before class starts
+-- decide class starts
 DROP PROCEDURE IF EXISTS decide_cancellation_report(int, varchar, varchar, text);
 
 CREATE OR REPLACE PROCEDURE decide_cancellation_report(
@@ -229,7 +229,7 @@ BEGIN
   p_result := 'Report for ' || v_room || ' on ' || v_day || ' was ' || p_decision::text || '.'; RETURN;
 END $$;
 
--- Expire undecided reports
+-- expire undecided reports
 CREATE OR REPLACE PROCEDURE expire_cancellation_reports(p_now timestamp)
 LANGUAGE plpgsql AS $$
 BEGIN
@@ -253,7 +253,7 @@ BEGIN
   FROM msgs m JOIN users u ON u.section_id = m.section_id AND u.role = 'class_president' AND u.user_id <> m.user_id;
 END $$;
 
--- Notify section and admins
+-- notify section admins
 CREATE OR REPLACE PROCEDURE notify_section_and_admins(p_section int, p_message text)
 LANGUAGE plpgsql AS $$
 BEGIN
@@ -263,7 +263,7 @@ BEGIN
   WHERE (section_id = p_section AND role IN ('class_rep', 'class_president')) OR role = 'admin';
 END $$;
 
--- ID 0 adds class
+-- id 0 adds class
 CREATE OR REPLACE PROCEDURE save_class_schedule(
   p_schedule_id int, p_president users.user_id%TYPE, p_room_code classrooms.code%TYPE,
   p_day int, p_start time, p_end time, p_subject text, p_instructor text, p_semester text, INOUT p_result int DEFAULT NULL)
@@ -291,7 +291,7 @@ BEGIN
     RETURNING schedule_id INTO v_id;
     v_verb := 'added';
   ELSE
-    -- Keep the old values to compare
+-- keep old values compare
     SELECT cs.*, c.code INTO v_old
     FROM class_schedules cs JOIN classrooms c ON c.classroom_id = cs.classroom_id
     WHERE cs.schedule_id = p_schedule_id AND cs.section_id = v_section;
@@ -307,7 +307,7 @@ BEGIN
 
   v_what := fmt_class(p_subject, p_room_code, p_day, p_start, p_end);
   IF v_verb = 'updated' THEN
-    -- concat_ws skips unchanged (NULL) parts
+-- concat ws skips unchanged null
     v_changes := concat_ws('; ',
       CASE WHEN v_old.subject IS DISTINCT FROM p_subject THEN 'Subject: ' || v_old.subject || ' → ' || p_subject END,
       CASE WHEN v_old.code IS DISTINCT FROM p_room_code THEN 'Room: ' || v_old.code || ' → ' || p_room_code END,
@@ -359,7 +359,7 @@ BEGIN
   CALL notify_section_and_admins(v_section, v_section_name || ' class removed from the schedule: ' || v_what);
 END $$;
 
--- Add one class to a section schedule
+-- add one class section schedule
 CREATE OR REPLACE PROCEDURE add_class_schedule(
   p_classroom_id classrooms.classroom_id%TYPE, p_section_id sections.section_id%TYPE,
   p_semester text, p_day int, p_start time, p_end time, p_subject text, p_instructor text, INOUT p_result text DEFAULT NULL)
