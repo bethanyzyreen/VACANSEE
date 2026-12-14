@@ -3,7 +3,7 @@ $host = 'localhost';
 $port = 5432;
 $dbname = 'vacansee';
 $user = 'postgres';
-$password = '1313Hozier';
+$password = '20050505';
 
 try {
     $pdo = new PDO(
