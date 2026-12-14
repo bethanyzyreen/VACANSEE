@@ -129,6 +129,8 @@ if ($is_post) {
       $error = 'Choose a date.';
     } elseif (!($start = strtotime($update['start'])) || !($end = strtotime($update['end'])) || $end <= $start) {
       $error = 'Enter a start time that is earlier than the end time.';
+    } elseif ($end - $start < 3600 || $end - $start > 18000) {
+      $error = 'A class must be between 1 and 5 hours long.';
     } elseif ($room_error !== '') {
       $error = $room_error;
     } elseif (!$new_room && !$room_id) {
@@ -241,6 +243,7 @@ include __DIR__ . "/../shared/layout/head.php";
           </section>
           <section class="form-section">
             <h2>Day and time</h2>
+            <p class="small text-muted mb-2">Each class must be between 1 and 5 hours long.</p>
             <div class="field-grid">
               <label class="edit-field span-all">Date<span class="input-with-icon"><i data-lucide="calendar-days" width="20" height="20"></i><input type="date" name="date" id="date" value="<?php echo $date ?>" required></span>
                 <small class="fw-normal">Repeats every <b id="day-name"><?php echo $escape($current['day']) ?></b></small></label>

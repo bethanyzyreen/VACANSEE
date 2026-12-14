@@ -58,6 +58,8 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
         $row_errors[$i] = 'Choose a day.';
       } elseif (!$start || !$end || $end <= $start) {
         $row_errors[$i] = 'Start time must be earlier than the end time.';
+      } elseif ($end - $start < 3600 || $end - $start > 18000) {
+        $row_errors[$i] = 'A class must be between 1 and 5 hours long.';
       } elseif (!$room) {
         $row_errors[$i] = 'Choose a room.';
       } else {
@@ -147,7 +149,7 @@ include __DIR__ . "/../shared/layout/head.php";
           <div class="text-muted-brand">Only the class president can add or edit the section schedule</div>
         </div>
         <a href="class_president/edit_class.php" class="btn btn-brand text-white fw-semibold px-4 d-inline-flex align-items-center">Edit a class</a>
-        <button type="button" class="btn btn-withdraw fw-semibold px-4 d-inline-flex align-items-center">View schedule</button>
+        <a href="class_president/view_schedule.php" class="btn btn-withdraw fw-semibold px-4 d-inline-flex align-items-center">View schedule</a>
       </div>
 
       <?php if ($error !== '') { ?><div class="alert alert-danger" role="alert"><?php echo $escape($error) ?></div><?php } ?>
@@ -163,6 +165,7 @@ include __DIR__ . "/../shared/layout/head.php";
           </div>
         </div>
 
+        <p class="small text-muted mb-3">Each class must be between 1 and 5 hours long.</p>
         <div id="class-list">
           <?php foreach ($rows as $i => $row) class_row((string) $i, $row, $row_errors[$i] ?? '', $rooms, $buildings, $day_names, $escape); ?>
         </div>

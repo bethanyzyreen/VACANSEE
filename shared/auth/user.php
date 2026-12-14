@@ -37,6 +37,7 @@ $access = [
     "class_president/add_schedule.php" => "class_president",
     "class_president/edit_class.php" => "class_president",
     "class_president/schedule_added.php" => "class_president",
+    "class_president/view_schedule.php" => "class_president",
     "class_president/cancellation_reports.php" => "class_president",
     "admin/admin_dashboard.php" => "admin",
     "admin/reservation_activity.php" => "admin",
