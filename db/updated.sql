@@ -359,7 +359,7 @@ BEGIN
   CALL notify_section_and_admins(v_section, v_section_name || ' class removed from the schedule: ' || v_what);
 END $$;
 
--- Add one CSV class
+-- Add one class to a section schedule
 CREATE OR REPLACE PROCEDURE add_class_schedule(
   p_classroom_id classrooms.classroom_id%TYPE, p_section_id sections.section_id%TYPE,
   p_semester text, p_day int, p_start time, p_end time, p_subject text, p_instructor text, INOUT p_result text DEFAULT NULL)
@@ -390,11 +390,11 @@ BEGIN
   INSERT INTO activity_logs (user_id, action)
   VALUES (p_user_id, 'Added ' || p_saved || ' class(es) to the ' || p_section || ' schedule');
   IF p_saved > 0 THEN
-    CALL notify_section_and_admins(v_section, p_section || ' class added: ' || p_saved || ' class(es) uploaded to the schedule.');
+    CALL notify_section_and_admins(v_section, p_section || ' class added: ' || p_saved || ' class(es) added to the schedule.');
   END IF;
   IF p_conflicts > 0 THEN
     INSERT INTO notifications (user_id, message)
-    VALUES (p_user_id, p_conflicts || ' class(es) in your schedule upload were not added because of conflicts.');
+    VALUES (p_user_id, p_conflicts || ' class(es) in your schedule were not added because of conflicts.');
   END IF;
 END $$;
 

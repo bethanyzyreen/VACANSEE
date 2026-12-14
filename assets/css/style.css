@@ -824,21 +824,6 @@ textarea.form-control {
   font-size: 0.95rem;
 }
 
-.drop-zone {
-  border: 1px dashed var(--brand);
-  background: #fbf1f1;
-  cursor: pointer;
-  min-height: 320px;
-  transition:
-    background 0.2s ease,
-    border-color 0.2s ease;
-}
-
-.drop-zone:hover,
-.drop-zone.drag-over {
-  background: var(--brand-soft);
-}
-
 @media (max-width: 767.98px) {
   .room-status-filters {
     display: grid !important;

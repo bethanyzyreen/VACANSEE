@@ -89,7 +89,7 @@ function render_sidebar(array $buildings, array $rooms, string $building, array 
         <a href="class_president/add_schedule.php" class="d-flex align-items-center gap-3 text-white text-decoration-none fw-semibold rounded-3 px-3 py-2 <?php if ($active == 'schedule') {
                                                                                                                                             echo 'bg-white bg-opacity-10';
                                                                                                                                           } ?>">
-          <i data-lucide="upload" width="22" height="22"></i>Add / Edit Schedule
+          <i data-lucide="calendar-plus" width="22" height="22"></i>Add / Edit Schedule
         </a>
         <a href="class_president/cancellation_reports.php" class="d-flex align-items-center gap-3 text-white text-decoration-none rounded-3 px-3 py-2 <?php if ($active == 'cancel-reports') {
                                                                                                                                         echo 'bg-white bg-opacity-10';

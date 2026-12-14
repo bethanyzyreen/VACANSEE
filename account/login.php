@@ -50,7 +50,7 @@ include __DIR__ . "/../shared/layout/head.php";
             <div>See which rooms are vacant.</div>
           </div>
 
-          <form method="post" class="d-flex flex-column gap-3">
+          <form method="post" class="d-flex flex-column gap-3" data-native-navigation>
             <?php if ($error != "") { ?>
               <div class="alert alert-danger d-flex align-items-center gap-2 py-2 mb-0" role="alert">
                 <i data-lucide="triangle-alert" width="20" height="20"></i>
