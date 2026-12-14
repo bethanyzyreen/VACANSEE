@@ -166,11 +166,10 @@ include __DIR__ . "/../shared/layout/head.php";
         <div id="class-list">
           <?php foreach ($rows as $i => $row) class_row((string) $i, $row, $row_errors[$i] ?? '', $rooms, $buildings, $day_names, $escape); ?>
         </div>
-        <div>
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
           <button type="button" id="add-class" class="btn btn-outline-brand fw-semibold d-inline-flex align-items-center gap-2"><i data-lucide="plus" width="18" height="18"></i>Add another class</button>
+          <button class="btn btn-brand text-white fw-semibold px-4" type="submit">Save schedule</button>
         </div>
-
-        <div class="d-flex justify-content-end mt-4"><button class="btn btn-brand text-white fw-semibold px-4" type="submit">Save schedule</button></div>
       </form>
 
       <datalist id="subject-list"><?php foreach ($subject_options as $s) { ?><option value="<?php echo $escape($s) ?>"><?php } ?></datalist>
