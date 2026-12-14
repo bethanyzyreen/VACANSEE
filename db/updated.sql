@@ -55,7 +55,7 @@ LANGUAGE sql STABLE AS $$
       || fmt_time12(p_start) || ' - ' || fmt_time12(p_end) || ')'
 $$;
 
--- remove old function versions (a procedure cannot reuse a function's name)
+-- remove old function versions
 DO $$
 DECLARE f regprocedure;
 BEGIN
@@ -184,8 +184,12 @@ BEGIN
   p_result := 'Reservation for ' || v_when || ' was cancelled.'; RETURN;
 END $$;
 
+-- the president decides before the class starts
+DROP PROCEDURE IF EXISTS decide_cancellation_report(int, varchar, varchar, text);
+
 CREATE OR REPLACE PROCEDURE decide_cancellation_report(
-  p_report_id int, p_president users.user_id%TYPE, p_decision cancellation_reports.status%TYPE, INOUT p_result text DEFAULT NULL)
+  p_report_id int, p_president users.user_id%TYPE, p_decision cancellation_reports.status%TYPE,
+  p_now timestamp, INOUT p_result text DEFAULT NULL)
 LANGUAGE plpgsql AS $$
 DECLARE
   v_section  users.section_id%TYPE;
@@ -205,14 +209,15 @@ BEGIN
   FROM cancellation_reports cr
   JOIN class_schedules s ON s.schedule_id = cr.schedule_id
   JOIN classrooms c ON c.classroom_id = s.classroom_id
-  WHERE cr.report_id = p_report_id AND cr.status = 'pending' AND s.section_id = v_section;
+  WHERE cr.report_id = p_report_id AND cr.status = 'pending' AND s.section_id = v_section
+    AND (cr.class_date + s.start_time) > p_now;
   IF NOT FOUND THEN p_result := NULL; RETURN; END IF;
 
   v_room := replace(v_code, '-', ' ');
   v_day  := to_char(v_date, 'Mon FMDD');
 
   UPDATE cancellation_reports
-  SET status = p_decision, confirmed_by = p_president, decided_at = CURRENT_TIMESTAMP
+  SET status = p_decision, confirmed_by = p_president, decided_at = p_now
   WHERE report_id = p_report_id;
 
   INSERT INTO notifications (user_id, message)
@@ -223,6 +228,40 @@ BEGIN
                        || ' (' || v_room || ', ' || v_day || ')');
 
   p_result := 'Report for ' || v_room || ' on ' || v_day || ' was ' || p_decision::text || '.'; RETURN;
+END $$;
+
+-- a report nobody decided before its class started expires; the original schedule stays
+CREATE OR REPLACE PROCEDURE expire_cancellation_reports(p_now timestamp)
+LANGUAGE plpgsql AS $$
+BEGIN
+  WITH expired AS (
+    UPDATE cancellation_reports cr
+    SET status = 'expired', decided_at = p_now
+    FROM class_schedules s
+    WHERE s.schedule_id = cr.schedule_id AND cr.status = 'pending'
+      AND (cr.class_date + s.start_time) <= p_now
+    RETURNING cr.user_id, s.section_id, s.classroom_id, cr.class_date, s.start_time, s.end_time
+  ), msgs AS (
+    SELECT e.user_id, e.section_id, fmt_when(c.code, e.class_date, e.start_time, e.end_time) AS w
+    FROM expired e JOIN classrooms c ON c.classroom_id = e.classroom_id
+  ), to_rep AS (
+    INSERT INTO notifications (user_id, message)
+    SELECT user_id, left('Your cancellation report for ' || w || ' expired because it was not decided before the class started. The original schedule stays.', 255)
+    FROM msgs
+  )
+  INSERT INTO notifications (user_id, message)
+  SELECT u.user_id, left('The cancellation report for ' || m.w || ' expired because it was not decided before the class started.', 255)
+  FROM msgs m JOIN users u ON u.section_id = m.section_id AND u.role = 'class_president' AND u.user_id <> m.user_id;
+END $$;
+
+-- sends one message to the class reps and president of a section, and to every admin
+CREATE OR REPLACE PROCEDURE notify_section_and_admins(p_section int, p_message text)
+LANGUAGE plpgsql AS $$
+BEGIN
+  INSERT INTO notifications (user_id, message)
+  SELECT user_id, left(p_message, 255)
+  FROM users
+  WHERE (section_id = p_section AND role IN ('class_rep', 'class_president')) OR role = 'admin';
 END $$;
 
 -- p_schedule_id = 0 adds a class; otherwise updates it.
@@ -263,9 +302,7 @@ BEGIN
   v_what := fmt_class(p_subject, p_room_code, p_day, p_start, p_end);
   INSERT INTO activity_logs (user_id, action)
   VALUES (p_president, initcap(v_verb) || ' class ' || v_what || ' of ' || v_section_name);
-  INSERT INTO notifications (user_id, message)
-  SELECT user_id, v_section_name || ' class ' || v_verb || ': ' || v_what
-  FROM users WHERE section_id = v_section AND role = 'class_rep';
+  CALL notify_section_and_admins(v_section, v_section_name || ' class ' || v_verb || ': ' || v_what);
 
   p_result := v_id; RETURN;
 END $$;
@@ -297,12 +334,10 @@ BEGIN
   v_what := fmt_class(v_subject, v_code, v_day, v_start, v_end);
   INSERT INTO activity_logs (user_id, action)
   VALUES (p_president, 'Deleted class ' || v_what || ' of ' || v_section_name);
-  INSERT INTO notifications (user_id, message)
-  SELECT user_id, v_section_name || ' class removed from the schedule: ' || v_what
-  FROM users WHERE section_id = v_section AND role = 'class_rep';
+  CALL notify_section_and_admins(v_section, v_section_name || ' class removed from the schedule: ' || v_what);
 END $$;
 
--- CSV upload: returns '' when saved, otherwise why the class was skipped.
+-- CSV upload
 CREATE OR REPLACE PROCEDURE add_class_schedule(
   p_classroom_id classrooms.classroom_id%TYPE, p_section_id sections.section_id%TYPE,
   p_semester text, p_day int, p_start time, p_end time, p_subject text, p_instructor text, INOUT p_result text DEFAULT NULL)
@@ -325,9 +360,16 @@ CREATE OR REPLACE PROCEDURE record_schedule_upload(
   p_user_id users.user_id%TYPE, p_section text, p_saved int, p_conflicts int
 )
 LANGUAGE plpgsql AS $$
+DECLARE
+  v_section users.section_id%TYPE;
 BEGIN
+  SELECT section_id INTO v_section FROM users WHERE user_id = p_user_id;
+
   INSERT INTO activity_logs (user_id, action)
   VALUES (p_user_id, 'Added ' || p_saved || ' class(es) to the ' || p_section || ' schedule');
+  IF p_saved > 0 THEN
+    CALL notify_section_and_admins(v_section, p_section || ' class added: ' || p_saved || ' class(es) uploaded to the schedule.');
+  END IF;
   IF p_conflicts > 0 THEN
     INSERT INTO notifications (user_id, message)
     VALUES (p_user_id, p_conflicts || ' class(es) in your schedule upload were not added because of conflicts.');

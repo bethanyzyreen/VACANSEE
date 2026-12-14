@@ -9,6 +9,7 @@ $notification_statuses = [
   'rejected' => ['label' => 'Rejected', 'icon' => 'circle-x', 'class' => 'status-rejected'],
   'reserved' => ['label' => 'Reserved', 'icon' => 'door-open', 'class' => 'status-available'],
   'withdrawn' => ['label' => 'Withdrawn', 'icon' => 'circle-x', 'class' => 'status-unavailable'],
+  'schedule' => ['label' => 'Schedule Updated', 'icon' => 'calendar-check', 'class' => 'status-available'],
 ];
 
 $notifications = [];
@@ -17,7 +18,9 @@ if (isset($_SESSION['user_id'])) {
   foreach ($stmt as $n) {
     $msg = $n['message'];
     $st = 'reserved';
-    if (stripos($msg, 'withdraw') !== false) {
+    if (preg_match('/ class (added|updated|removed)\b/i', $msg)) {
+      $st = 'schedule';
+    } elseif (stripos($msg, 'withdraw') !== false) {
       $st = 'withdrawn';
     } elseif (stripos($msg, 'was confirmed') !== false) {
       $st = 'confirmed';

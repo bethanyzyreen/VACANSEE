@@ -196,7 +196,14 @@ include __DIR__ . "/../shared/layout/head.php";
         <h1><?php echo $adding ? 'Add a Class' : 'Edit a Class' ?></h1>
         <p>Class president only · <?php echo $escape($current['section']) ?></p>
       </header>
-      <?php if ($notice !== '') { ?><div class="alert alert-success edit-alert" role="status"><?php echo $escape($notice) ?></div><?php } ?>
+      <?php if ($notice !== '') { ?>
+        <div class="alert alert-success edit-alert d-flex flex-wrap align-items-center justify-content-between gap-2" role="status">
+          <span><?php echo $escape($notice) ?></span>
+          <?php if (!isset($_GET['deleted']) && $current['room'] !== '') { ?>
+            <a href="rooms/room_details.php?<?php echo htmlspecialchars(http_build_query(['room' => $current['room'], 'date' => $date])) ?>" class="fw-semibold">View in room schedule</a>
+          <?php } ?>
+        </div>
+      <?php } ?>
       <?php if ($error !== '') { ?><div class="alert alert-danger edit-alert" role="alert"><?php echo $escape($error) ?></div><?php } ?>
 
       <div class="edit-columns">
