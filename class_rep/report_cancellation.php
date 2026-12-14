@@ -70,14 +70,6 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') == 'POST') {
         $pdo->prepare("INSERT INTO activity_logs (user_id, action) VALUES (?, ?)")
           ->execute([$_SESSION['user_id'], mb_substr("Submitted cancellation report ($section, $when)", 0, 255)]);
 
-        $when = "$room_code on " . date('M j', strtotime($day)) . ", $time_value";
-
-        $pdo->prepare("CALL notify_section_and_admins(?::int, ?)")
-          ->execute([$me['section_id'], mb_substr("$section sent a cancellation report for $when. Waiting for the class president to confirm or reject it before the class starts.", 0, 255)]);
-        $pdo->prepare("INSERT INTO activity_logs (user_id, action) VALUES (?, ?)")
-          ->execute([$_SESSION['user_id'], mb_substr("Submitted cancellation report ($section, $when)", 0, 255)]);
-
-        $pdo->commit();
         $pdo->commit();
         $_SESSION['request_notice'] = "Report sent to your class president for $when.";
         header("Location: my_requests.php");
@@ -100,12 +92,12 @@ include __DIR__ . "/../shared/layout/head.php";
 
 <body class="page-bg">
   <div class="d-flex flex-column flex-lg-row min-vh-100">
-    <?php render_sidebar($buildings, $rooms, $building, $user); ?>
+    <?php render_sidebar($buildings, $rooms, $building, $user, '', 'rep-schedule'); ?>
 
     <main class="flex-grow-1 d-flex flex-column justify-content-center px-4 px-lg-5 pt-2 pb-4 pt-lg-4">
-      <a data-room-link href="rooms/room_details.php?<?php echo htmlspecialchars(http_build_query(['room' => $room_code, 'date' => date('Y-m-d', strtotime($date_value) ?: time())])) ?>"
+      <a data-schedule-link href="class_rep/schedule.php?<?php echo htmlspecialchars(http_build_query(['date' => date('Y-m-d', strtotime($date_value) ?: time())])) ?>"
         class="d-inline-flex align-items-center gap-2 text-decoration-none fw-semibold small mb-2">
-        <i data-lucide="arrow-left" width="16" height="16"></i>Back to Room <?php echo htmlspecialchars($room_code) ?>
+        <i data-lucide="arrow-left" width="16" height="16"></i>Back to Schedule
       </a>
 
       <div class="d-flex align-items-center gap-3 mb-3">
@@ -198,7 +190,7 @@ include __DIR__ . "/../shared/layout/head.php";
             <hr class="my-3">
 
             <div class="d-flex justify-content-end gap-3">
-              <a data-room-link href="rooms/room_details.php?<?php echo htmlspecialchars(http_build_query(['room' => $room_code, 'date' => date('Y-m-d', strtotime($date_value) ?: time())])) ?>" class="btn btn-outline-brand fw-semibold px-4 d-inline-flex align-items-center justify-content-center gap-2">
+              <a data-schedule-link href="class_rep/schedule.php?<?php echo htmlspecialchars(http_build_query(['date' => date('Y-m-d', strtotime($date_value) ?: time())])) ?>" class="btn btn-outline-brand fw-semibold px-4 d-inline-flex align-items-center justify-content-center gap-2">
                 <i data-lucide="x" width="18" height="18"></i>Cancel
               </a>
               <button type="submit"
@@ -213,17 +205,11 @@ include __DIR__ . "/../shared/layout/head.php";
 
   <?php include __DIR__ . "/../shared/layout/scripts.php"; ?>
   <script>
-    function updateRoomLinks() {
-      var params = new URLSearchParams({
-        room: document.getElementById("room-input").value,
-        date: document.getElementById("date-input").value
+    document.getElementById("date-input").addEventListener("change", function() {
+      var date = this.value;
+      document.querySelectorAll("[data-schedule-link]").forEach(function(link) {
+        link.href = "class_rep/schedule.php?" + new URLSearchParams({ date: date });
       });
-      document.querySelectorAll("[data-room-link]").forEach(function(link) {
-        link.href = "rooms/room_details.php?" + params;
-      });
-    }
-    ["room-input", "date-input"].forEach(function(id) {
-      document.getElementById(id).addEventListener("change", updateRoomLinks);
     });
   </script>
 </body>

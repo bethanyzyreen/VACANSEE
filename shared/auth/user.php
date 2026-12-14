@@ -32,8 +32,8 @@ if (isset($_SESSION["user_id"])) {
 $access = [
     "class_rep/reservation_form.php" => "class_rep",
     "class_rep/reservation_confirmed.php" => "class_rep",
-    "class_rep/report_cancellation.php" => "class_rep",
     "class_rep/my_requests.php" => "class_rep",
+    "class_rep/schedule.php" => "class_rep",
     "class_president/add_schedule.php" => "class_president",
     "class_president/edit_class.php" => "class_president",
     "class_president/schedule_added.php" => "class_president",

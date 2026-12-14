@@ -101,18 +101,28 @@ include __DIR__ . "/../shared/layout/head.php";
               <div class="report-actions">
                 <span class="d-xl-none report-label">Actions</span>
                 <div class="d-flex gap-2">
+                  <?php
+                  $summary = $report['room'] . ' · ' . $report['section'];
+                  $when = date('l, M j', strtotime($report['date'])) . ', ' . $report['time'];
+                  ?>
                   <?php if ($report['field'] == 'report_index') { ?>
-                    <form method="post" class="m-0 flex-fill">
-                      <input type="hidden" name="<?php echo $report['field'] ?>" value="<?php echo (int) $report['id'] ?>">
-                      <input type="hidden" name="decision" value="confirmed">
-                      <button type="submit" class="btn btn-brand text-white fw-semibold w-100 d-inline-flex align-items-center justify-content-center gap-2 report-action-button"><i data-lucide="check" width="18" height="18"></i>Confirm</button>
-                    </form>
+                    <div class="flex-fill">
+                      <button type="button" data-bs-toggle="modal" data-bs-target="#confirm-decision"
+                        data-id="<?php echo (int) $report['id'] ?>"
+                        data-decision="confirmed"
+                        data-summary="<?php echo $escape($summary) ?>"
+                        data-when="<?php echo $escape($when) ?>"
+                        class="btn btn-brand text-white fw-semibold w-100 d-inline-flex align-items-center justify-content-center gap-2 report-action-button"><i data-lucide="check" width="18" height="18"></i>Confirm</button>
+                    </div>
                   <?php } ?>
-                  <form method="post" class="m-0 flex-fill">
-                    <input type="hidden" name="<?php echo $report['field'] ?>" value="<?php echo (int) $report['id'] ?>">
-                    <input type="hidden" name="decision" value="<?php echo $report['no'] ?>">
-                    <button type="submit" class="btn btn-outline-brand fw-semibold w-100 d-inline-flex align-items-center justify-content-center gap-2 report-action-button"><i data-lucide="x" width="18" height="18"></i><?php echo $report['no_label'] ?></button>
-                  </form>
+                  <div class="flex-fill">
+                    <button type="button" data-bs-toggle="modal" data-bs-target="#confirm-decision"
+                      data-id="<?php echo (int) $report['id'] ?>"
+                      data-decision="<?php echo $report['no'] ?>"
+                      data-summary="<?php echo $escape($summary) ?>"
+                      data-when="<?php echo $escape($when) ?>"
+                      class="btn btn-outline-brand fw-semibold w-100 d-inline-flex align-items-center justify-content-center gap-2 report-action-button"><i data-lucide="x" width="18" height="18"></i><?php echo $report['no_label'] ?></button>
+                  </div>
                 </div>
               </div>
             </article>
@@ -130,6 +140,27 @@ include __DIR__ . "/../shared/layout/head.php";
     </main>
   </div>
 
+  <div class="modal fade" id="confirm-decision" tabindex="-1" aria-labelledby="confirm-decision-title" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <form method="post" action="class_president/cancellation_reports.php" data-native-navigation class="modal-content border-0 rounded-4 p-4 text-center">
+        <input type="hidden" name="report_index" id="decision-id">
+        <input type="hidden" name="decision" id="decision-value">
+        <div class="bg-brand-soft text-brand rounded-circle d-flex align-items-center justify-content-center icon-lg mx-auto mb-3">
+          <i data-lucide="calendar-x" width="26" height="26" id="decision-icon-confirm"></i>
+          <i data-lucide="x" width="26" height="26" id="decision-icon-reject" class="d-none"></i>
+        </div>
+        <h2 class="fs-4 fw-bold text-brand mb-2" id="confirm-decision-title"></h2>
+        <div class="fw-semibold" id="decision-summary"></div>
+        <div class="text-muted-brand mb-3" id="decision-when"></div>
+        <p class="small mb-4" id="decision-note"></p>
+        <div class="row g-2">
+          <div class="col-6"><button type="button" class="btn btn-outline-brand fw-semibold w-100" data-bs-dismiss="modal" id="decision-back"></button></div>
+          <div class="col-6"><button type="submit" class="btn btn-brand text-white fw-semibold w-100" id="decision-submit"></button></div>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <?php include __DIR__ . "/../shared/layout/scripts.php"; ?>
   <?php if ($notice !== '') { ?>
     <script>
@@ -138,6 +169,37 @@ include __DIR__ . "/../shared/layout/head.php";
       }).show();
     </script>
   <?php } ?>
+  <script>
+    var decisionText = {
+      confirmed: {
+        title: "Confirm this class as cancelled?",
+        note: "The class will be marked as cancelled and your section will be notified.",
+        back: "Go back",
+        submit: "Yes, confirm it"
+      },
+      rejected: {
+        title: "Reject this cancellation report?",
+        note: "The class stays on the schedule and the report is closed.",
+        back: "Go back",
+        submit: "Yes, reject it"
+      }
+    };
+    document.getElementById("confirm-decision").addEventListener("show.bs.modal", function(event) {
+      var button = event.relatedTarget;
+      var text = decisionText[button.dataset.decision];
+      document.getElementById("decision-id").value = button.dataset.id;
+      document.getElementById("decision-value").value = button.dataset.decision;
+      document.getElementById("decision-summary").textContent = button.dataset.summary;
+      document.getElementById("decision-when").textContent = button.dataset.when;
+      document.getElementById("confirm-decision-title").textContent = text.title;
+      document.getElementById("decision-note").textContent = text.note;
+      document.getElementById("decision-back").textContent = text.back;
+      document.getElementById("decision-submit").textContent = text.submit;
+      var isConfirm = button.dataset.decision === "confirmed";
+      document.getElementById("decision-icon-confirm").classList.toggle("d-none", !isConfirm);
+      document.getElementById("decision-icon-reject").classList.toggle("d-none", isConfirm);
+    });
+  </script>
 </body>
 
 </html>

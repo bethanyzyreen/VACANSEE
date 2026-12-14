@@ -6,7 +6,7 @@ function render_sidebar(array $buildings, array $rooms, string $building, array 
   $selected_building = $rooms_list_page && isset($_GET['building']) && isset($buildings[$_GET['building']])
     ? $_GET['building']
     : null;
-  $building_context_active = in_array($current_page, ['class_rep/reservation_form.php', 'class_rep/report_cancellation.php'], true)
+  $building_context_active = $current_page === 'class_rep/reservation_form.php'
     && isset($buildings[$building]);
   $rooms_active = ($rooms_list_page && $selected_building === null) || $current_page === 'rooms/room_details.php';
 ?>
@@ -37,23 +37,23 @@ function render_sidebar(array $buildings, array $rooms, string $building, array 
     <nav class="d-flex flex-column gap-2">
       <?php if ($user['role'] == 'admin') { ?>
         <a href="admin/admin_dashboard.php" class="d-flex align-items-center gap-3 text-white text-decoration-none fw-semibold rounded-3 px-3 py-2 <?php if ($active == 'dashboard') {
-                                                                                                                                                echo 'bg-white bg-opacity-10';
-                                                                                                                                              } ?>">
+                                                                                                                                                      echo 'bg-white bg-opacity-10';
+                                                                                                                                                    } ?>">
           <i data-lucide="layout-dashboard" width="22" height="22"></i>Dashboard
         </a>
         <a href="admin/reservation_activity.php" class="d-flex align-items-center gap-3 text-white text-decoration-none fw-semibold rounded-3 px-3 py-2 <?php if ($active == 'reservation-activity') {
-                                                                                                                                                    echo 'bg-white bg-opacity-10';
-                                                                                                                                                  } ?>">
+                                                                                                                                                          echo 'bg-white bg-opacity-10';
+                                                                                                                                                        } ?>">
           <i data-lucide="activity" width="22" height="22"></i>Reservation Activity
         </a>
         <a href="admin/rooms_schedules.php" class="d-flex align-items-center gap-3 text-white text-decoration-none fw-semibold rounded-3 px-3 py-2 <?php if ($active == 'room-schedules') {
-                                                                                                                                                echo 'bg-white bg-opacity-10';
-                                                                                                                                              } ?>">
+                                                                                                                                                      echo 'bg-white bg-opacity-10';
+                                                                                                                                                    } ?>">
           <i data-lucide="calendar-days" width="22" height="22"></i>Rooms &amp; Schedules
         </a>
         <a href="admin/records.php" class="d-flex align-items-center gap-3 text-white text-decoration-none fw-semibold rounded-3 px-3 py-2 <?php if ($active == 'records') {
-                                                                                                                                        echo 'bg-white bg-opacity-10';
-                                                                                                                                      } ?>">
+                                                                                                                                              echo 'bg-white bg-opacity-10';
+                                                                                                                                            } ?>">
           <i data-lucide="history" width="22" height="22"></i>Records
         </a>
         <a href="rooms.php" class="d-flex align-items-center gap-3 text-white text-decoration-none rounded-3 px-3 py-2 <?php if ($rooms_active) {
@@ -87,28 +87,33 @@ function render_sidebar(array $buildings, array $rooms, string $building, array 
 
       <?php if ($user['role'] == 'class_president') { ?>
         <a href="class_president/add_schedule.php" class="d-flex align-items-center gap-3 text-white text-decoration-none fw-semibold rounded-3 px-3 py-2 <?php if ($active == 'schedule') {
-                                                                                                                                            echo 'bg-white bg-opacity-10';
-                                                                                                                                          } ?>">
+                                                                                                                                                            echo 'bg-white bg-opacity-10';
+                                                                                                                                                          } ?>">
           <i data-lucide="calendar-plus" width="22" height="22"></i>Add / Edit Schedule
         </a>
         <a href="class_president/cancellation_reports.php" class="d-flex align-items-center gap-3 text-white text-decoration-none rounded-3 px-3 py-2 <?php if ($active == 'cancel-reports') {
-                                                                                                                                        echo 'bg-white bg-opacity-10';
-                                                                                                                                      } ?>">
+                                                                                                                                                        echo 'bg-white bg-opacity-10';
+                                                                                                                                                      } ?>">
           <i data-lucide="calendar-x" width="22" height="22"></i>
           <span><span class="d-block fw-semibold">Cancellation Reports</span><span class="small opacity-75">To confirm</span></span>
         </a>
       <?php } ?>
       <?php if ($user['role'] == 'class_rep') { ?>
+        <a href="class_rep/schedule.php" class="d-flex align-items-center gap-3 text-white text-decoration-none fw-semibold rounded-3 px-3 py-2 <?php if ($active == 'rep-schedule') {
+                                                                                                                                                  echo 'bg-white bg-opacity-10';
+                                                                                                                                                } ?>">
+          <i data-lucide="calendar-days" width="22" height="22"></i>Class Schedule
+        </a>
         <a href="class_rep/my_requests.php" class="d-flex align-items-center gap-3 text-white text-decoration-none fw-semibold rounded-3 px-3 py-2 <?php if ($active == 'requests') {
-                                                                                                                                            echo 'bg-white bg-opacity-10';
-                                                                                                                                          } ?>">
+                                                                                                                                                      echo 'bg-white bg-opacity-10';
+                                                                                                                                                    } ?>">
           <i data-lucide="clipboard-list" width="22" height="22"></i>My Requests
         </a>
       <?php } ?>
       <?php if ($user['role'] != 'guest') { ?>
         <a href="account/notifications.php" class="d-flex align-items-center gap-3 text-white text-decoration-none fw-semibold rounded-3 px-3 py-2 <?php if ($active == 'notifications') {
-                                                                                                                                              echo 'bg-white bg-opacity-10';
-                                                                                                                                            } ?>">
+                                                                                                                                                      echo 'bg-white bg-opacity-10';
+                                                                                                                                                    } ?>">
           <i data-lucide="bell" width="22" height="22"></i>Notifications
         </a>
       <?php } ?>

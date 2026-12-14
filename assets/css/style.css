@@ -768,6 +768,22 @@ textarea.form-control {
   }
 }
 
+/* class rep schedule: time, class, room, status, action */
+@media (min-width: 992px) {
+  .rep-schedule .room-schedule-heading,
+  .rep-schedule .room-schedule-row {
+    grid-template-columns: 190px minmax(0, 1fr) 90px 190px 220px;
+  }
+
+  .rep-schedule .room-schedule-row {
+    flex: none;
+  }
+}
+
+.rep-schedule {
+  flex: none;
+}
+
 .status-soft {
   background: var(--status-soft);
   color: var(--status-text);

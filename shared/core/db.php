@@ -1,9 +1,9 @@
 <?php
 $host = 'localhost';
 $port = 5432;
-$dbname = 'VACANSEE';
+$dbname = 'vacansee';
 $user = 'postgres';
-$password = '111322';
+$password = '1313Hozier';
 
 try {
     $pdo = new PDO(
