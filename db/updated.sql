@@ -1,8 +1,7 @@
--- For a database you ALREADY have. Keeps your data. Run as postgres.
+-- Run after schema.sql
 BEGIN;
 
--- ========== ROOM AVAILABILITY ==========
--- 'available', 'pending', 'unavailable' or 'cancelled' (class confirmed cancelled).
+-- Room availability check
 CREATE OR REPLACE FUNCTION room_status(p_room INT, p_date DATE, p_start TIME, p_end TIME)
 RETURNS TEXT LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_temp AS $$
   WITH classes AS (
@@ -28,7 +27,7 @@ RETURNS TEXT LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_t
   END
 $$;
 
--- ========== MESSAGE FORMATTING ==========
+-- Message formatting helpers
 CREATE OR REPLACE FUNCTION fmt_time12(p_time time) RETURNS text
 LANGUAGE sql STABLE AS $$
   SELECT to_char(DATE '2000-01-01' + p_time, 'FMHH12:MI AM')
@@ -55,7 +54,7 @@ LANGUAGE sql STABLE AS $$
       || fmt_time12(p_start) || ' - ' || fmt_time12(p_end) || ')'
 $$;
 
--- remove old function versions
+-- Drop old function versions
 DO $$
 DECLARE f regprocedure;
 BEGIN
@@ -66,7 +65,7 @@ BEGIN
   END LOOP;
 END $$;
 
--- ========== STORED PROCEDURES CALLED BY PHP ==========
+-- Stored procedures for PHP
 CREATE OR REPLACE PROCEDURE change_password(p_user_id users.user_id%TYPE, p_hash text)
 LANGUAGE plpgsql AS $$
 BEGIN
@@ -93,7 +92,7 @@ BEGIN
   WHERE u.user_id = p_user_id;
   IF NOT FOUND THEN RAISE EXCEPTION 'Account not found'; END IF;
 
-  -- a room freed by a confirmed cancellation can be reserved too
+  -- Cancelled classes are bookable
   IF room_status(v_room, p_date, p_start, p_end) NOT IN ('available', 'cancelled') THEN
     RAISE EXCEPTION 'Room is no longer available at that time';
   END IF;
@@ -184,7 +183,7 @@ BEGIN
   p_result := 'Reservation for ' || v_when || ' was cancelled.'; RETURN;
 END $$;
 
--- the president decides before the class starts
+-- Decide before class starts
 DROP PROCEDURE IF EXISTS decide_cancellation_report(int, varchar, varchar, text);
 
 CREATE OR REPLACE PROCEDURE decide_cancellation_report(
@@ -230,7 +229,7 @@ BEGIN
   p_result := 'Report for ' || v_room || ' on ' || v_day || ' was ' || p_decision::text || '.'; RETURN;
 END $$;
 
--- a report nobody decided before its class started expires; the original schedule stays
+-- Expire undecided reports
 CREATE OR REPLACE PROCEDURE expire_cancellation_reports(p_now timestamp)
 LANGUAGE plpgsql AS $$
 BEGIN
@@ -254,7 +253,7 @@ BEGIN
   FROM msgs m JOIN users u ON u.section_id = m.section_id AND u.role = 'class_president' AND u.user_id <> m.user_id;
 END $$;
 
--- sends one message to the class reps and president of a section, and to every admin
+-- Notify section and admins
 CREATE OR REPLACE PROCEDURE notify_section_and_admins(p_section int, p_message text)
 LANGUAGE plpgsql AS $$
 BEGIN
@@ -264,7 +263,7 @@ BEGIN
   WHERE (section_id = p_section AND role IN ('class_rep', 'class_president')) OR role = 'admin';
 END $$;
 
--- p_schedule_id = 0 adds a class; otherwise updates it.
+-- ID 0 adds class
 CREATE OR REPLACE PROCEDURE save_class_schedule(
   p_schedule_id int, p_president users.user_id%TYPE, p_room_code classrooms.code%TYPE,
   p_day int, p_start time, p_end time, p_subject text, p_instructor text, p_semester text, INOUT p_result int DEFAULT NULL)
@@ -337,7 +336,7 @@ BEGIN
   CALL notify_section_and_admins(v_section, v_section_name || ' class removed from the schedule: ' || v_what);
 END $$;
 
--- CSV upload
+-- Add one CSV class
 CREATE OR REPLACE PROCEDURE add_class_schedule(
   p_classroom_id classrooms.classroom_id%TYPE, p_section_id sections.section_id%TYPE,
   p_semester text, p_day int, p_start time, p_end time, p_subject text, p_instructor text, INOUT p_result text DEFAULT NULL)
