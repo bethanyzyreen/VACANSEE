@@ -395,4 +395,30 @@ BEGIN
   VALUES (p_schedule_id, p_user_id, p_date, left(p_reason, 255), 'pending');
 END $$;
 
+UPDATE users
+SET password_hash = crypt('admin_1313', gen_salt('bf')),
+    must_change_password = TRUE
+WHERE user_id = 'AD-001-0';
+
+
+SELECT user_id,
+       left(password_hash, 7) AS hash_type,
+       password_hash = crypt(CASE user_id
+           WHEN 'PRES-0301-ST-0' THEN 'cpres_1314'
+           WHEN 'REP-0301-ST-0'  THEN 'crep_1314'
+           WHEN 'AD-001-0'       THEN 'admin_1313'
+       END, password_hash) AS password_ok
+FROM users
+WHERE user_id IN ('PRES-0301-ST-0', 'REP-0301-ST-0', 'AD-001-0');
+
+UPDATE users
+SET password_hash = crypt(CASE user_id
+      WHEN 'REP-0201-ST-0'  THEN 'crep_0201'
+      WHEN 'PRES-0201-ST-0' THEN 'cpres_0201'
+      WHEN 'REP-0302-ST-0'  THEN 'crep_0302'
+      WHEN 'PRES-0302-ST-0' THEN 'cpres_0302'
+    END, gen_salt('bf', 10))
+WHERE user_id IN ('REP-0201-ST-0', 'PRES-0201-ST-0',
+                  'REP-0302-ST-0', 'PRES-0302-ST-0');
+                  
 COMMIT;

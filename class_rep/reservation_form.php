@@ -23,7 +23,8 @@ $end_time = trim($_POST['end_time'] ?? ($_GET['end_time'] ?? '10:30 AM'));
 
 $section = $account['section'] ?? '';
 $subject = trim($_POST['subject'] ?? '');
-$purpose = trim($_POST['purpose'] ?? '');
+// no purpose field on the form; the database still needs a value
+$purpose = 'Room reservation';
 
 $room_options = array_column($rooms, 'code');
 if (($_SERVER['REQUEST_METHOD'] ?? '') != 'POST' && !isset($_GET['check']) && !in_array($room_code, $room_options, true)) {
@@ -68,14 +69,12 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') == 'POST') {
   $start_ts = strtotime($start_time);
   $end_ts = strtotime($end_time);
 
-  if ($room_code == '' || $date_value == '' || $start_time == '' || $end_time == '' || $section == '' || $subject == '' || $purpose == '') {
+  if ($room_code == '' || $date_value == '' || $start_time == '' || $end_time == '' || $section == '' || $subject == '') {
     $error = "Please fill in all reservation fields.";
   } elseif (!in_array($room_code, $room_options, true)) {
     $error = "Please choose a room from the list.";
   } elseif (!in_array($subject, $subject_options, true)) {
     $error = "Please choose a subject from the list.";
-  } elseif (preg_match_all('/./su', $purpose) > 255) {
-    $error = "Purpose must be 255 characters or fewer.";
   } else {
     $error = slot_problem($room_code, $date_value, $start_time, $end_time);
   }
@@ -142,14 +141,8 @@ include __DIR__ . "/../shared/layout/head.php";
               <div class="position-relative">
                 <i data-lucide="building-2" width="18" height="18"
                   class="field-icon position-absolute top-50 translate-middle-y ms-3 pe-none"></i>
-                <select id="room-input" name="room" class="form-select select-field" required>
-                  <option value="" disabled <?php if (!in_array($room_code, $room_options, true)) echo 'selected'; ?>>Select a room</option>
-                  <?php foreach ($room_options as $option) { ?>
-                    <option value="<?php echo htmlspecialchars($option) ?>" <?php if ($option === $room_code) echo 'selected'; ?>><?php echo htmlspecialchars($option) ?></option>
-                  <?php } ?>
-                </select>
-                <i data-lucide="chevron-down" width="18" height="18"
-                  class="select-chevron position-absolute top-50 translate-middle-y me-3 end-0 pe-none"></i>
+                <input type="text" id="room-input" name="room" class="form-control field-input"
+                  value="<?php echo htmlspecialchars($room_code) ?>" readonly required>
               </div>
             </div>
 
@@ -159,29 +152,22 @@ include __DIR__ . "/../shared/layout/head.php";
                 <i data-lucide="calendar" width="18" height="18"
                   class="field-icon position-absolute top-50 translate-middle-y ms-3 pe-none"></i>
                 <input type="text" id="date-input" name="date" class="form-control field-input"
-                  value="<?php echo htmlspecialchars($date_value) ?>" required>
+                  value="<?php echo htmlspecialchars($date_value) ?>" readonly required>
               </div>
             </div>
 
             <div class="col-md-6">
-              <label for="start-time-input" class="form-label fw-semibold mb-1">Start time</label>
+              <label for="time-input" class="form-label fw-semibold mb-1">Time</label>
               <div class="position-relative">
                 <i data-lucide="clock" width="18" height="18"
                   class="field-icon position-absolute top-50 translate-middle-y ms-3 pe-none"></i>
-                <input type="text" id="start-time-input" name="start_time" class="form-control field-input"
-                  value="<?php echo htmlspecialchars($start_time) ?>" required>
+                <input type="text" id="time-input" class="form-control field-input"
+                  value="<?php echo htmlspecialchars("$start_time – $end_time") ?>" readonly>
               </div>
             </div>
 
-            <div class="col-md-6">
-              <label for="end-time-input" class="form-label fw-semibold mb-1">End time</label>
-              <div class="position-relative">
-                <i data-lucide="clock" width="18" height="18"
-                  class="field-icon position-absolute top-50 translate-middle-y ms-3 pe-none"></i>
-                <input type="text" id="end-time-input" name="end_time" class="form-control field-input"
-                  value="<?php echo htmlspecialchars($end_time) ?>" required>
-              </div>
-            </div>
+            <input type="hidden" id="start-time-input" name="start_time" value="<?php echo htmlspecialchars($start_time) ?>">
+            <input type="hidden" id="end-time-input" name="end_time" value="<?php echo htmlspecialchars($end_time) ?>">
           </div>
 
           <div id="conflict-status" class="mt-2 pt-1 small fw-semibold" role="status"></div>
@@ -189,16 +175,6 @@ include __DIR__ . "/../shared/layout/head.php";
           <h2 class="fs-5 fw-bold text-brand mt-4 mb-3">Class details</h2>
 
           <div class="row g-3">
-            <div class="col-md-6">
-              <label for="section-input" class="form-label fw-semibold mb-1">Section</label>
-              <div class="position-relative">
-                <i data-lucide="users" width="18" height="18"
-                  class="field-icon position-absolute top-50 translate-middle-y ms-3 pe-none"></i>
-                <input type="text" id="section-input" name="section" class="form-control field-input"
-                  value="<?php echo htmlspecialchars($section) ?>" readonly required>
-              </div>
-            </div>
-
             <div class="col-md-6">
               <label for="subject-input" class="form-label fw-semibold mb-1">Subject</label>
               <div class="position-relative">
@@ -213,12 +189,6 @@ include __DIR__ . "/../shared/layout/head.php";
                 <i data-lucide="chevron-down" width="18" height="18"
                   class="select-chevron position-absolute top-50 translate-middle-y me-3 end-0 pe-none"></i>
               </div>
-            </div>
-
-            <div class="col-12">
-              <label for="purpose-input" class="form-label fw-semibold mb-1">Purpose</label>
-              <textarea id="purpose-input" name="purpose" class="form-control" rows="3" maxlength="255"
-                placeholder="Why do you need the room?" required><?php echo htmlspecialchars($purpose) ?></textarea>
             </div>
           </div>
 
@@ -251,89 +221,7 @@ include __DIR__ . "/../shared/layout/head.php";
       return d.getFullYear() + "-" + m + "-" + day;
     }
 
-    function toDisplayDate(iso) {
-      if (!iso) {
-        return "";
-      }
-      var parts = iso.split("-");
-      if (parts.length !== 3) {
-        return iso;
-      }
-      var d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
-      return d.toLocaleDateString("en-US", {
-        month: "short",
-        day: "numeric",
-        year: "numeric"
-      });
-    }
-
-    function to24Hour(text) {
-      var match = text.trim().match(/^(\d{1,2}):(\d{2})\s*(AM|PM)?$/i);
-      if (!match) {
-        return "";
-      }
-      var h = parseInt(match[1], 10);
-      var m = match[2];
-      var period = match[3] ? match[3].toUpperCase() : "";
-      if (period === "PM" && h < 12) {
-        h += 12;
-      } else if (period === "AM" && h === 12) {
-        h = 0;
-      }
-      return String(h).padStart(2, "0") + ":" + m;
-    }
-
-    function to12Hour(time24) {
-      if (!time24) {
-        return "";
-      }
-      var parts = time24.split(":");
-      if (parts.length !== 2) {
-        return time24;
-      }
-      var h = parseInt(parts[0], 10);
-      var m = parts[1];
-      var period = h >= 12 ? "PM" : "AM";
-      h = h % 12 || 12;
-      return h + ":" + m + " " + period;
-    }
-
     var dateInput = document.getElementById("date-input");
-    dateInput.addEventListener("focus", function() {
-      var iso = toIsoDate(this.value);
-      this.type = "date";
-      if (iso) {
-        this.value = iso;
-      }
-    });
-    dateInput.addEventListener("blur", function() {
-      var display = toDisplayDate(this.value);
-      this.type = "text";
-      if (display) {
-        this.value = display;
-      }
-    });
-
-    function setupTimeField(input) {
-      input.addEventListener("focus", function() {
-        var t24 = to24Hour(this.value);
-        this.type = "time";
-        if (t24) {
-          this.value = t24;
-        }
-      });
-      input.addEventListener("blur", function() {
-        var t12 = to12Hour(this.value);
-        this.type = "text";
-        if (t12) {
-          this.value = t12;
-        }
-      });
-    }
-
-    setupTimeField(document.getElementById("start-time-input"));
-    setupTimeField(document.getElementById("end-time-input"));
-
     var conflictStatus = document.getElementById("conflict-status");
     var checkNumber = 0;
 
@@ -373,9 +261,6 @@ include __DIR__ . "/../shared/layout/head.php";
         });
     }
 
-    ["room-input", "date-input", "start-time-input", "end-time-input"].forEach(function(id) {
-      document.getElementById(id).addEventListener("change", checkSlot);
-    });
     checkSlot();
   </script>
 </body>
