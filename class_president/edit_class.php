@@ -83,6 +83,38 @@ if ($is_post) {
       'instructor' => $pick('instructor'),
       'semester' => trim($_POST['semester'] ?? ''),
     ];
+    $new_room = $update['room'] === '__new__';
+    $new_building = ($_POST['building'] ?? '') === '__new__';
+    $room_error = '';
+    if ($new_room) {
+      $number = trim($_POST['room_new'] ?? '');
+      if ($new_building) {
+        $prefix = strtoupper(trim($_POST['building_code'] ?? ''));
+        $building_name = trim($_POST['building_new'] ?? '');
+        $taken = $pdo->prepare("SELECT 1 FROM classrooms WHERE code LIKE ? OR lower(building_name) = lower(?) LIMIT 1");
+        $taken->execute([$prefix . '-%', $building_name]);
+        if (!preg_match('/^[A-Z]{2,5}$/', $prefix) || $building_name === '' || strlen($building_name) > 50) {
+          $room_error = 'Enter the building name and a code of 2 to 5 letters.';
+        } elseif ($taken->fetchColumn()) {
+          $room_error = 'That building name or code already exists.';
+        }
+      } else {
+        $key = $_POST['building'] ?? '';
+        $found = $pdo->query("SELECT code, building_name FROM classrooms")->fetchAll();
+        $prefix = $building_name = '';
+        foreach ($found as $f) {
+          if (building_key($f['code']) === $key) {
+            $prefix = explode('-', $f['code'])[0];
+            $building_name = $f['building_name'];
+          }
+        }
+        if ($prefix === '') $room_error = 'Choose a valid building.';
+      }
+      if ($room_error === '' && !preg_match('/^[1-9][0-9]{2}$/', $number)) {
+        $room_error = 'Room number must be 3 digits, for example 101.';
+      }
+      $update['room'] = $room_error === '' ? "$prefix $number" : $current['room'];
+    }
     $current = array_merge($current, $update);
     $day_no = array_search($update['day'], $day_names, true);
     $room_stmt = $pdo->prepare("SELECT classroom_id FROM classrooms WHERE code = ?");
@@ -97,16 +129,28 @@ if ($is_post) {
       $error = 'Choose a date.';
     } elseif (!($start = strtotime($update['start'])) || !($end = strtotime($update['end'])) || $end <= $start) {
       $error = 'Enter a start time that is earlier than the end time.';
-    } elseif (!$room_id) {
+    } elseif ($room_error !== '') {
+      $error = $room_error;
+    } elseif (!$new_room && !$room_id) {
       $error = 'Choose a valid room.';
     } else {
       try {
+        // the new room is saved only if the class is saved too
+        $pdo->beginTransaction();
+        if ($new_room && !$room_id) {
+          $pdo->prepare("INSERT INTO classrooms (code, building_name, floor) VALUES (?, ?, ?)")
+            ->execute([str_replace(' ', '-', $update['room']), $building_name, (int) $update['room'][strlen($update['room']) - 3]]);
+        }
         $stmt = $pdo->prepare("CALL save_class_schedule(?::int, ?, ?, ?::int, ?::time, ?::time, ?, ?, ?, NULL)");
         $stmt->execute([$id, $_SESSION['user_id'], str_replace(' ', '-', $update['room']), $day_no, date('H:i', $start), date('H:i', $end), $update['subject'], $update['instructor'] ?: null, $update['semester']]);
         $id = (int) $stmt->fetchColumn();
+        $stmt->closeCursor();
+        $pdo->commit();
         header("Location: edit_class.php?class=$id&" . ($adding ? 'added=1' : 'saved=1'));
         exit;
       } catch (PDOException $e) {
+        if ($pdo->inTransaction()) $pdo->rollBack();
+        error_log($e->getMessage());
         $error = preg_match('/Schedule conflict: ([^\n]+)/', $e->getMessage(), $m)
           ? 'Schedule conflict: ' . $m[1] : 'Could not save the class.';
       }
@@ -141,387 +185,9 @@ if (!$timeline) $timeline[] = ['label' => 'No classes', 'status' => 'Free all da
 $title = $adding ? 'Add a Class' : 'Edit a Class';
 include __DIR__ . "/../shared/layout/head.php";
 ?>
-<style>
-  .edit-main {
-    flex: 1;
-    min-width: 0;
-    min-height: 100vh;
-    box-sizing: border-box;
-    display: flex;
-    flex-direction: column;
-    gap: 20px
-  }
-
-  .edit-main::after {
-    content: "";
-    display: block;
-    width: 100%;
-    height: 40px;
-    flex: 0 0 40px
-  }
-
-  .edit-heading {
-    margin: 0
-  }
-
-  .edit-heading h1 {
-    margin: 0;
-    color: var(--brand);
-    font-size: 1.75rem;
-    line-height: 1.3;
-    font-weight: 700
-  }
-
-  .edit-heading p {
-    margin: 2px 0 0;
-    color: #28191a;
-    font-size: 15px
-  }
-
-  .edit-alert {
-    padding: 9px 14px;
-    border-radius: 10px;
-    margin: 0;
-    font-size: 14px
-  }
-
-  .edit-columns {
-    flex: 1;
-    min-height: 0;
-    display: grid;
-    grid-template-columns: minmax(0, 1.8fr) minmax(340px, 1fr);
-    gap: 20px
-  }
-
-  .edit-form,
-  .room-schedule {
-    min-width: 0;
-    height: 100%;
-    box-sizing: border-box;
-    border: 1px solid #dec3c5;
-    border-radius: 14px;
-    background: #fff
-  }
-
-  .edit-form {
-    padding: 25px 28px 24px;
-    display: flex;
-    flex-direction: column;
-    gap: 24px
-  }
-
-  .form-section {
-    display: flex;
-    flex-direction: column;
-    gap: 12px
-  }
-
-  .form-section h2 {
-    margin: 0;
-    color: var(--brand);
-    font-size: 19px;
-    font-weight: 700;
-    line-height: 1.4
-  }
-
-  .field-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px 16px
-  }
-
-  .field-grid .span-all {
-    grid-column: 1/-1
-  }
-
-  .edit-field {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    min-width: 0;
-    color: #171313;
-    font-size: 15px;
-    font-weight: 600
-  }
-
-  .input-with-icon {
-    position: relative;
-    display: block
-  }
-
-  .input-with-icon>i,
-  .input-with-icon>svg {
-    position: absolute !important;
-    left: 14px !important;
-    top: 50% !important;
-    transform: translateY(-50%) !important;
-    width: 20px;
-    height: 20px;
-    color: var(--brand) !important;
-    stroke: var(--brand) !important;
-    pointer-events: none;
-    z-index: 2
-  }
-
-  .input-with-icon>.select-arrow {
-    left: auto !important;
-    right: 14px !important;
-    color: #241819 !important;
-    stroke: #241819 !important
-  }
-
-  .edit-field input,
-  .edit-field select {
-    width: 100%;
-    height: 48px;
-    box-sizing: border-box;
-    border: 1px solid #967c7e;
-    border-radius: 10px;
-    background: #fff;
-    color: #201a1a;
-    padding: 0 14px 0 44px;
-    font: 400 17px Poppins, sans-serif;
-    outline: none
-  }
-
-  .edit-field select {
-    appearance: none;
-    -webkit-appearance: none;
-    padding-right: 44px
-  }
-
-  .edit-field input::placeholder {
-    color: #94898a;
-    opacity: 1
-  }
-
-  .edit-field input:focus,
-  .edit-field select:focus {
-    border-color: var(--brand);
-    box-shadow: 0 0 0 2px rgba(122, 22, 24, .12)
-  }
-
-  .form-footer {
-    margin-top: auto;
-    padding-top: 16px;
-    border-top: 1px solid #dec3c5;
-    display: flex;
-    justify-content: flex-end;
-    gap: 12px
-  }
-
-  .form-footer a,
-  .form-footer button {
-    height: 52px;
-    box-sizing: border-box;
-    padding: 0 22px;
-    border-radius: 10px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    font: 600 16px Poppins, sans-serif;
-    text-decoration: none;
-    cursor: pointer
-  }
-
-  .room-schedule {
-    padding: 24px;
-    display: flex;
-    flex-direction: column;
-    overflow: hidden
-  }
-
-  .room-schedule h2 {
-    margin: 0 0 10px;
-    color: var(--brand);
-    font-size: 19px;
-    font-weight: 700
-  }
-
-  .schedule-lines {
-    display: flex;
-    flex-direction: column
-  }
-
-  .schedule-line {
-    min-height: 50px;
-    box-sizing: border-box;
-    display: grid;
-    grid-template-columns: 1fr auto;
-    align-items: center;
-    gap: 12px;
-    border-bottom: 1px solid #dec3c5;
-    color: #28191a;
-    font-size: 16px
-  }
-
-  .schedule-line strong {
-    color: #111;
-    font-size: 16px;
-    font-weight: 700;
-    text-align: right
-  }
-
-  .conflict-panel {
-    margin-top: 16px;
-    padding: 16px 20px 17px;
-    border-radius: 12px;
-    background: #fbf1f2;
-    color: #28191a;
-    font-size: 16px;
-    line-height: 1.55
-  }
-
-  .conflict-panel b {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin-bottom: 8px;
-    color: var(--brand);
-    font-size: 16px;
-    line-height: 1.35
-  }
-
-  .conflict-panel p {
-    margin: 0
-  }
-
-  @media(max-width:1100px) {
-    .edit-columns {
-      grid-template-columns: minmax(0, 1.5fr) minmax(300px, 1fr)
-    }
-
-    .edit-form {
-      padding: 22px
-    }
-  }
-
-  @media(max-height:850px) and (min-width:851px) {
-    .edit-main {
-      gap: 16px
-    }
-
-    .edit-main::after {
-      height: 24px;
-      flex-basis: 24px
-    }
-
-    .edit-form {
-      padding: 18px 22px 16px;
-      gap: 12px
-    }
-
-    .form-section {
-      gap: 8px
-    }
-
-    .field-grid {
-      gap: 8px 14px
-    }
-
-    .edit-field {
-      font-size: 14px;
-      gap: 4px
-    }
-
-    .edit-field input,
-    .edit-field select {
-      height: 44px;
-      font-size: 15px
-    }
-
-    .form-footer {
-      padding-top: 10px
-    }
-
-    .form-footer a,
-    .form-footer button {
-      height: 44px;
-      font-size: 15px
-    }
-
-    .room-schedule {
-      padding: 18px
-    }
-
-    .schedule-line {
-      min-height: 44px;
-      font-size: 14px
-    }
-
-    .schedule-line strong {
-      font-size: 14px
-    }
-
-    .conflict-panel {
-      margin-top: 12px;
-      padding: 12px 16px;
-      font-size: 14px
-    }
-
-    .conflict-panel b {
-      font-size: 15px
-    }
-  }
-
-  @media(max-width:850px) {
-    .edit-main {
-      height: auto;
-      min-height: 100vh;
-      overflow: visible
-    }
-
-    .edit-columns {
-      grid-template-columns: 1fr;
-      gap: 24px
-    }
-
-    .edit-form,
-    .room-schedule {
-      height: auto
-    }
-
-    .edit-form {
-      min-height: 650px
-    }
-
-    .room-schedule {
-      min-height: 520px
-    }
-  }
-
-  @media(max-width:520px) {
-    .edit-heading h1 {
-      font-size: 31px
-    }
-
-    .edit-form {
-      padding: 20px 16px;
-      gap: 20px
-    }
-
-    .field-grid {
-      grid-template-columns: 1fr
-    }
-
-    .field-grid .span-all {
-      grid-column: auto
-    }
-
-    .form-footer a,
-    .form-footer button {
-      flex: 1;
-      padding: 0 12px
-    }
-
-    .room-schedule {
-      padding: 20px
-    }
-  }
-</style>
 
 <body class="page-bg">
+  <link rel="stylesheet" href="assets/css/style.css?v=2">
   <div class="d-flex flex-column flex-lg-row min-vh-100">
     <?php render_sidebar($buildings, $rooms, '', $user, '', 'schedule'); ?>
     <main class="edit-main flex-grow-1 px-4 px-lg-5 pt-2 pt-lg-5">
@@ -548,17 +214,22 @@ include __DIR__ . "/../shared/layout/head.php";
             <h2>Room</h2>
             <div class="field-grid">
               <label class="edit-field">Building<span class="input-with-icon"><i data-lucide="building-2" width="20" height="20"></i>
-                  <select id="building">
+                  <select id="building" name="building">
                     <?php foreach ($buildings as $key => $b) { ?>
                       <option value="<?php echo $key ?>" <?php echo $key === $building_key ? 'selected' : '' ?>><?php echo $escape($b['name']) ?></option>
                     <?php } ?>
+                    <option value="__new__">+ New building…</option>
                   </select><i class="select-arrow" data-lucide="chevron-down" width="18" height="18"></i></span></label>
               <label class="edit-field">Room<span class="input-with-icon"><i data-lucide="door-open" width="20" height="20"></i>
                   <select name="room" id="room" required>
                     <?php foreach ($rooms as $room) { ?>
                       <option data-building="<?php echo $room['building'] ?>" <?php echo $current['room'] === $room['code'] ? 'selected' : '' ?>><?php echo $escape($room['code']) ?></option>
                     <?php } ?>
+                    <option value="__new__">+ New room…</option>
                   </select><i class="select-arrow" data-lucide="chevron-down" width="18" height="18"></i></span></label>
+              <label class="edit-field" id="building_new_box" style="display:none">New building name<span class="input-with-icon"><i data-lucide="pencil" width="20" height="20"></i><input type="text" name="building_new" maxlength="50" placeholder="Science Building"></span></label>
+              <label class="edit-field" id="building_code_box" style="display:none">Building code<span class="input-with-icon"><i data-lucide="pencil" width="20" height="20"></i><input type="text" name="building_code" maxlength="5" pattern="[A-Za-z]{2,5}" placeholder="SB"></span></label>
+              <label class="edit-field span-all" id="room_new_box" style="display:none">New room number<span class="input-with-icon"><i data-lucide="pencil" width="20" height="20"></i><input type="text" name="room_new" maxlength="3" pattern="[1-9][0-9]{2}" placeholder="101 (first digit is the floor)"></span></label>
             </div>
           </section>
           <section class="form-section">
@@ -627,15 +298,29 @@ include __DIR__ . "/../shared/layout/head.php";
     var end = document.getElementById("end");
 
 
+    function toggle(id, show) {
+      var box = document.getElementById(id);
+      box.style.display = show ? "" : "none";
+      box.querySelector("input").required = show;
+    }
+
+    function showNewFields() {
+      toggle("building_new_box", building.value === "__new__");
+      toggle("building_code_box", building.value === "__new__");
+      toggle("room_new_box", room.value === "__new__");
+    }
+
     function showRooms() {
       for (var option of room.options) {
-        option.hidden = option.disabled = option.dataset.building !== building.value;
+        option.hidden = option.disabled = option.value !== "__new__" && option.dataset.building !== building.value;
       }
       if (room.selectedOptions.length == 0 || room.selectedOptions[0].disabled) {
         room.value = room.querySelector("option:not(:disabled)").value;
       }
+      showNewFields();
     }
     building.onchange = showRooms;
+    room.onchange = showNewFields;
     showRooms();
 
     date.onchange = function() {

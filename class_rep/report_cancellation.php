@@ -1,13 +1,8 @@
 <?php
+date_default_timezone_set("Asia/Manila");
 include __DIR__ . "/../shared/data/rooms.php";
 include __DIR__ . "/../shared/auth/user.php";
 include __DIR__ . "/../shared/layout/sidebar.php";
-
-$report_types = [
-  'cancelled' => 'Cancelled class',
-  'moved_room' => 'Moved to another room',
-  'moved_time' => 'Moved to another time',
-];
 
 $room_code = trim($_POST['room'] ?? ($_GET['room'] ?? 'NB 101'));
 if ($room_code == '') {
@@ -34,7 +29,6 @@ $times = [];
 foreach ($stmt->fetchAll() as $t) {
   $times[] = slot_label($t['start_time'], $t['end_time']);
 }
-$report_type = trim($_POST['type'] ?? 'cancelled');
 $reason = trim($_POST['reason'] ?? '');
 
 $error = "";
@@ -42,34 +36,48 @@ $error = "";
 if (($_SERVER['REQUEST_METHOD'] ?? '') == 'POST') {
   if ($room_code == '' || $date_value == '' || $time_value == '' || $section == '' || $reason == '') {
     $error = "Please fill in all report fields.";
-  } elseif (!isset($report_types[$report_type])) {
-    $error = "Please choose a valid report type.";
-  } elseif (strtotime($date_value) === false || date('Y-m-d', strtotime($date_value)) < date('Y-m-d')) {
-    $error = "Please choose a valid date that is not in the past.";
   } else {
     $day = date('Y-m-d', strtotime($date_value));
-    $classes = executeQuery("SELECT s.schedule_id, s.start_time, s.end_time
-      FROM class_schedules s JOIN classrooms c USING (classroom_id) JOIN sections sec ON sec.section_id = s.section_id
-      WHERE s.is_active AND sec.name = ? AND c.code = ? AND s.day_of_week = EXTRACT(ISODOW FROM ?::date)",
-      [$section, str_replace(' ', '-', $room_code), $day]);
-
+    $schedules = executeQuery(
+      "SELECT s.schedule_id, s.start_time, s.end_time FROM class_schedules s
+      JOIN classrooms c USING (classroom_id) JOIN sections sec ON sec.section_id = s.section_id
+      WHERE c.code = ? AND sec.name = ? AND s.is_active AND s.day_of_week = EXTRACT(ISODOW FROM ?::date)",
+      [str_replace(' ', '-', $room_code), $section, $day]
+    )->fetchAll();
     $schedule_id = null;
-    foreach ($classes as $class) {
-      if (slot_label($class['start_time'], $class['end_time']) === $time_value) {
-        $schedule_id = $class['schedule_id'];
+    $class_start = null;
+    foreach ($schedules as $s) {
+      if (slot_label($s['start_time'], $s['end_time']) == $time_value) {
+        $schedule_id = $s['schedule_id'];
+        $class_start = $s['start_time'];
       }
     }
+    $me = executeQuery("SELECT section_id FROM users WHERE user_id = ?", [$_SESSION['user_id']])->fetch();
 
     if (!$schedule_id) {
-      $error = "Your section has no class in that room on that day and time.";
-    } elseif (executeQuery("SELECT 1 FROM cancellation_reports WHERE schedule_id = ? AND class_date = ?::date AND status IN ('pending', 'confirmed')", [$schedule_id, $day])->fetchColumn()) {
-      $error = "This class was already reported for that date.";
+      $error = "No class of your section found in that room at that time.";
+    } elseif (strtotime($day . ' ' . $class_start) <= time()) {
+      $error = "You can only report a cancellation before the class starts.";
     } else {
-      executeQuery("CALL submit_cancellation_report(?::int, ?, ?::date, ?)",
-        [$schedule_id, $_SESSION['user_id'], $day, $report_types[$report_type] . ': ' . $reason]);
-      $_SESSION['request_notice'] = "Report sent to your class president.";
-      header("Location: my_requests.php");
-      exit;
+      try {
+        $pdo->beginTransaction();
+        $pdo->prepare("INSERT INTO cancellation_reports (schedule_id, class_date, user_id, reason) VALUES (?, ?, ?, ?)")
+          ->execute([$schedule_id, $day, $_SESSION['user_id'], mb_substr($reason, 0, 255)]);
+        $when = "$room_code on " . date('M j', strtotime($day)) . ", $time_value";
+
+        $pdo->prepare("INSERT INTO notifications (user_id, message) VALUES (?, ?)")
+          ->execute([$_SESSION['user_id'], mb_substr("Your cancellation report for $when is waiting for your class president to confirm before the class starts.", 0, 255)]);
+        $pdo->prepare("INSERT INTO notifications (user_id, message)
+          SELECT user_id, ? FROM users
+          WHERE user_id <> ? AND section_id = ? AND role = 'class_president'")
+          ->execute([mb_substr("$section sent a cancellation report for $when. Please confirm or reject it before the class starts.", 0, 255), $_SESSION['user_id'], $me['section_id']]);
+        $pdo->commit();
+        header("Location: my_requests.php");
+        exit;
+      } catch (PDOException $e) {
+        $pdo->rollBack();
+        $error = "A report for this class on that date already exists.";
+      }
     }
   }
 }
@@ -93,8 +101,9 @@ include __DIR__ . "/../shared/layout/head.php";
           <i data-lucide="flag" width="26" height="26"></i>
         </div>
         <div>
-          <h1 class="page-title fw-bold text-brand mb-0">Report Cancellation / Change</h1>
-          <div class="text-muted-brand">Your class president will confirm this before the schedule is updated</div>
+
+          <h1 class="page-title fw-bold text-brand mb-0">Report Cancellation</h1>
+          <div class="text-muted-brand">Your class president must confirm this before the class starts, otherwise the report expires</div>
         </div>
       </div>
 
@@ -117,7 +126,9 @@ include __DIR__ . "/../shared/layout/head.php";
                   class="field-icon position-absolute top-50 translate-middle-y ms-3 pe-none"></i>
                 <select id="room-input" name="room" class="form-select select-field" required>
                   <?php foreach ($rooms as $r) { ?>
-                    <option <?php if ($r['code'] == $room_code) { echo 'selected'; } ?>><?php echo $r['code'] ?></option>
+                    <option <?php if ($r['code'] == $room_code) {
+                              echo 'selected';
+                            } ?>><?php echo $r['code'] ?></option>
                   <?php } ?>
                 </select>
                 <i data-lucide="chevron-down" width="18" height="18"
@@ -143,7 +154,9 @@ include __DIR__ . "/../shared/layout/head.php";
                 <select id="time-input" name="time" class="form-select select-field" required>
                   <?php if (!$times) { ?><option value="">No classes in your schedule yet</option><?php } ?>
                   <?php foreach ($times as $t) { ?>
-                    <option <?php if ($t == $time_value) { echo 'selected'; } ?>><?php echo $t ?></option>
+                    <option <?php if ($t == $time_value) {
+                              echo 'selected';
+                            } ?>><?php echo $t ?></option>
                   <?php } ?>
                 </select>
                 <i data-lucide="chevron-down" width="18" height="18"
@@ -162,29 +175,12 @@ include __DIR__ . "/../shared/layout/head.php";
             </div>
           </div>
 
-          <h2 class="fs-5 fw-bold text-brand mt-4 mb-3">What happened</h2>
-
+          <h2 class="fs-5 fw-bold text-brand mt-4 mb-3">Why is the class cancelled?</h2>
           <div class="row g-3">
-            <div class="col-12">
-              <label for="type-input" class="form-label fw-semibold mb-1">Type</label>
-              <div class="position-relative">
-                <i data-lucide="file-text" width="18" height="18"
-                  class="field-icon position-absolute top-50 translate-middle-y ms-3 pe-none"></i>
-                <select id="type-input" name="type" class="form-select select-field">
-                  <?php foreach ($report_types as $value => $label) { ?>
-                    <option value="<?php echo $value ?>" <?php if ($value == $report_type) { echo 'selected'; } ?>><?php echo $label ?></option>
-                  <?php } ?>
-                </select>
-                <i data-lucide="chevron-down" width="18" height="18"
-                  class="select-chevron position-absolute top-50 translate-middle-y me-3 end-0 pe-none"></i>
-              </div>
-            </div>
-
             <div class="col-12">
               <label for="reason-input" class="form-label fw-semibold mb-1">Reason</label>
               <textarea id="reason-input" name="reason" class="form-control reason-box" rows="6"
-                placeholder="Briefly explain the cancellation or change" required><?php echo htmlspecialchars($reason) ?></textarea>
-            </div>
+                placeholder="Briefly explain why the class is cancelled" required>            </div>
           </div>
 
           <hr class="my-3">

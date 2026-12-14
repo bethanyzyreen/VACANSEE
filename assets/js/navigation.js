@@ -152,5 +152,5 @@
     visit(location.href, { push: false, scroll: event.state?.[scrollKey] });
   });
 
-  window.vacanseeNavigate = url => visit(url);
+  window.vacanseeNavigate = url => visit(new URL(url, document.baseURI).href);
 })();

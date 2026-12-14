@@ -3,28 +3,16 @@ include __DIR__ . "/../shared/data/rooms.php";
 include __DIR__ . "/../shared/auth/user.php";
 include __DIR__ . "/../shared/layout/sidebar.php";
 
+
 $me = executeQuery("SELECT section_id FROM users WHERE user_id = ?", [$_SESSION['user_id']])->fetch();
 
-if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && isset($_POST['reservation_id'], $_POST['decision'])) {
-  if ($_POST['decision'] === 'cancelled') {
-    $result = executeQuery(
-      "CALL president_cancel_reservation(?::int, ?, ?::timestamp, NULL)",
-      [(int) $_POST['reservation_id'], $_SESSION['user_id'], date('Y-m-d H:i:s')]
-    )->fetchColumn();
-    if ($result) {
-      $_SESSION['cancellation_reports_notice'] = $result;
-    }
-  }
-  header('Location: cancellation_reports.php');
-  exit;
-}
+executeQuery("CALL expire_cancellation_reports(?::timestamp)", [date('Y-m-d H:i:s')]);
 
-if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && isset($_POST['report_index'], $_POST['decision'])
-  && in_array($_POST['decision'], ['confirmed', 'rejected'], true)
+if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && isset($_POST['report_index'], $_POST['decision'])  && in_array($_POST['decision'], ['confirmed', 'rejected'], true)
 ) {
   $result = executeQuery(
-    "CALL decide_cancellation_report(?::int, ?, ?, NULL)",
-    [(int) $_POST['report_index'], $_SESSION['user_id'], $_POST['decision']]
+    "CALL decide_cancellation_report(?::int, ?, ?, ?::timestamp, NULL)",
+    [(int) $_POST['report_index'], $_SESSION['user_id'], $_POST['decision'], date('Y-m-d H:i:s')]
   )->fetchColumn();
   if ($result) {
     $_SESSION['cancellation_reports_notice'] = $result;
@@ -39,8 +27,8 @@ $stmt = executeQuery("SELECT cr.report_id, c.code, cr.class_date, s.start_time, 
   JOIN class_schedules s USING (schedule_id)
   JOIN classrooms c ON c.classroom_id = s.classroom_id
   JOIN sections sec ON sec.section_id = s.section_id
-  WHERE cr.status = 'pending' AND s.section_id = ?
-  ORDER BY cr.class_date, s.start_time", [$me['section_id']]);
+  WHERE cr.status = 'pending' AND s.section_id = ? AND (cr.class_date + s.start_time) > ?::timestamp
+  ORDER BY cr.class_date, s.start_time", [$me['section_id'], date('Y-m-d H:i:s')]);
 foreach ($stmt as $r) {
   $reports[] = [
     'id' => $r['report_id'],
@@ -53,29 +41,6 @@ foreach ($stmt as $r) {
     'time' => slot_label($r['start_time'], $r['end_time']),
     'section' => $r['section'],
     'reason' => $r['reason'],
-  ];
-}
-
-$stmt = executeQuery(
-  "SELECT r.reservation_id AS id, c.code, r.reservation_date AS d, r.start_time, r.end_time, r.subject, r.purpose, u.full_name
-  FROM reservations r JOIN classrooms c USING (classroom_id) JOIN users u ON u.user_id = r.user_id
-  WHERE r.section_id = ? AND u.role = 'class_rep' AND r.status = 'approved'
-    AND (r.reservation_date + r.start_time) > ?::timestamp
-  ORDER BY r.reservation_date, r.start_time",
-  [$me['section_id'], date('Y-m-d H:i:s')]
-);
-foreach ($stmt as $r) {
-  $reports[] = [
-    'field' => 'reservation_id',
-    'no' => 'cancelled',
-    'no_label' => 'Cancel',
-    'type' => 'Reservation',
-    'id' => $r['id'],
-    'room' => str_replace('-', ' ', $r['code']),
-    'date' => date('M j', strtotime($r['d'])),
-    'time' => slot_label($r['start_time'], $r['end_time']),
-    'section' => $r['full_name'],
-    'reason' => "{$r['subject']} · {$r['purpose']}",
   ];
 }
 
@@ -97,7 +62,7 @@ include __DIR__ . "/../shared/layout/head.php";
         </div>
         <div>
           <h1 class="page-title fw-bold text-brand mb-0">Cancellation Reports</h1>
-          <div class="text-muted-brand">Confirm or reject reports from your section's class representatives</div>
+          <div class="text-muted-brand">Confirm or reject reports before the class starts, otherwise they expire</div>
         </div>
       </div>
 

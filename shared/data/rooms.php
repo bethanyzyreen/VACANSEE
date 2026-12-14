@@ -24,6 +24,24 @@ for ($h = 7; $h <= 20; $h++) {
 include_once __DIR__ . "/../core/db.php";
 date_default_timezone_set('Asia/Manila');
 
+function building_key(string $code): string
+{
+  $prefix = explode('-', $code)[0];
+  return ['NB' => 'new', 'MB' => 'main', 'CL' => 'lab'][$prefix] ?? strtolower($prefix);
+}
+
+foreach ($pdo->query("SELECT code, building_name, floor FROM classrooms ORDER BY code") as $c) {
+  $key = building_key($c['code']);
+  if (!isset($buildings[$key])) {
+    $buildings[$key] = ['name' => $c['building_name'], 'icon' => 'building-2', 'floors' => []];
+  }
+  if (!in_array((int) $c['floor'], $buildings[$key]['floors'], true)) {
+    $buildings[$key]['floors'][] = (int) $c['floor'];
+    sort($buildings[$key]['floors']);
+  }
+  $ordinals[(int) $c['floor']] ??= $c['floor'] . 'th';
+}
+
 function fmt_time($t)
 {
   $d = strtotime($t);
@@ -61,7 +79,6 @@ function load_rooms(PDO $pdo, string $date, string $time): array
     ORDER BY c.code");
   $stmt->execute([$date, $time, $end]);
 
-  $prefix = ['NB' => 'new', 'MB' => 'main', 'CL' => 'lab'];
   $rooms = [];
   foreach ($stmt as $r) {
     if ($r['status'] == 'available') {
@@ -75,7 +92,7 @@ function load_rooms(PDO $pdo, string $date, string $time): array
     }
     $rooms[] = [
       'code' => str_replace('-', ' ', $r['code']),
-      'building' => $prefix[substr($r['code'], 0, 2)],
+      'building' => building_key($r['code']),
       'floor' => (int) $r['floor'],
       'status' => $r['status'],
       'note' => $note,
