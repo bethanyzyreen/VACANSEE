@@ -32,11 +32,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') != 'POST' && !isset($_GET['check']) && !i
 }
 
 // subjects from the section's class schedule; every scheduled subject if it has none yet
-$subject_options = executeQuery("SELECT DISTINCT s.subject FROM class_schedules s JOIN sections sec ON sec.section_id = s.section_id
-  WHERE s.is_active AND sec.name = ? ORDER BY s.subject", [$section])->fetchAll(PDO::FETCH_COLUMN);
-if (!$subject_options) {
-  $subject_options = executeQuery("SELECT DISTINCT subject FROM class_schedules WHERE is_active ORDER BY subject")->fetchAll(PDO::FETCH_COLUMN);
-}
+$subject_options = executeQuery("SELECT * FROM fn_subject_options(?)", [$_SESSION['user_id']])->fetchAll(PDO::FETCH_COLUMN);
 
 $error = "";
 
@@ -51,7 +47,8 @@ function slot_problem(string $room, string $date, string $start, string $end): s
   if ($s === false || $e === false || $e <= $s) {
     return "End time must be later than start time.";
   }
-  $id = executeQuery("SELECT classroom_id FROM classrooms WHERE code = ?", [str_replace(' ', '-', strtoupper($room))])->fetchColumn();
+  $ids = array_column(executeQuery("SELECT * FROM fn_classrooms()")->fetchAll(), 'classroom_id', 'code');
+  $id = $ids[str_replace(' ', '-', strtoupper($room))] ?? null;
   if (!$id) {
     return "Room not found.";
   }
@@ -82,7 +79,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') == 'POST') {
   if ($error == "") {
     $day = date('Y-m-d', strtotime($date_value));
     try {
-      $pdo->prepare("CALL create_reservation(?, ?, ?::date, ?::time, ?::time, ?, ?)")
+      $pdo->prepare("CALL sp_create_reservation(?, ?, ?::date, ?::time, ?::time, ?, ?)")
         ->execute([$_SESSION['user_id'], str_replace(' ', '-', $room_code), $day, date('H:i', $start_ts), date('H:i', $end_ts), $subject, $purpose]);
 
       header("Location: reservation_confirmed.php?" . http_build_query([

@@ -12,7 +12,7 @@ BEGIN
 
     RAISE NOTICE '';
     RAISE NOTICE '=== 1. Create a reservation through the stored procedure ===';
-    CALL create_reservation('REP-0301-ST-0', 'NB-101', CURRENT_DATE + 500,
+    CALL sp_create_reservation('REP-0301-ST-0', 'NB-101', CURRENT_DATE + 500,
                             '09:00', '10:30', 'Database Management Systems', 'Demo');
     SELECT max(reservation_id) INTO v_id FROM reservations WHERE user_id = 'REP-0301-ST-0';
 
@@ -27,7 +27,7 @@ BEGIN
 
     RAISE NOTICE '';
     RAISE NOTICE '=== 2. Withdraw it (status approved -> cancelled) ===';
-    CALL withdraw_reservation(v_id, 'REP-0301-ST-0', 'Class Representative', now()::timestamp, v_res);
+    CALL sp_withdraw_reservation(v_id, 'REP-0301-ST-0', v_res);
 
     SELECT * INTO r FROM audit_log WHERE table_name = 'reservations' ORDER BY audit_id DESC LIMIT 1;
     RAISE NOTICE 'AUDIT TRIGGER   -> % : changed columns only: % -> %', r.operation, r.old_data, r.new_data;

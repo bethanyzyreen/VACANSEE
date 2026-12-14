@@ -6,7 +6,7 @@ include __DIR__ . "/../shared/layout/sidebar.php";
 $escape = static fn($value) => htmlspecialchars((string)$value, ENT_QUOTES, 'UTF-8');
 $day_names = [1 => 'Monday', 2 => 'Tuesday', 3 => 'Wednesday', 4 => 'Thursday', 5 => 'Friday', 6 => 'Saturday', 7 => 'Sunday'];
 
-$me = $pdo->prepare("SELECT u.section_id, s.name FROM users u JOIN sections s USING (section_id) WHERE u.user_id = ?");
+$me = $pdo->prepare("SELECT section_id, section AS name FROM fn_account(?)");
 $me->execute([$_SESSION['user_id']]);
 $mine = $me->fetch();
 $section_id = (int) $mine['section_id'];
@@ -14,11 +14,8 @@ $section = $mine['name'];
 
 $semesters = ['1st Semester 2026-2027', '2nd Semester 2026-2027'];
 
-$list = $pdo->prepare("SELECT s.schedule_id, s.subject, s.instructor, s.semester, s.day_of_week, s.start_time, s.end_time, c.code
-  FROM class_schedules s JOIN classrooms c USING (classroom_id)
-  WHERE s.section_id = ? AND s.is_active
-  ORDER BY s.day_of_week, s.start_time");
-$list->execute([$section_id]);
+$list = $pdo->prepare("SELECT * FROM fn_section_schedule(?)");
+$list->execute([$_SESSION['user_id']]);
 $classes = $list->fetchAll();
 
 $view = static fn($c) => [
@@ -69,7 +66,7 @@ if ($is_post) {
   if (!$own) {
     $error = 'That class was not found in your section.';
   } elseif ($id > 0 && ($_POST['step'] ?? '') === 'delete') {
-    executeQuery("CALL delete_class_schedule(?::int, ?)", [$id, $_SESSION['user_id']]);
+    executeQuery("CALL sp_delete_class_schedule(?::int, ?)", [$id, $_SESSION['user_id']]);
     header('Location: edit_class.php?deleted=1');
     exit;
   } else {
@@ -91,8 +88,8 @@ if ($is_post) {
       if ($new_building) {
         $prefix = strtoupper(trim($_POST['building_code'] ?? ''));
         $building_name = trim($_POST['building_new'] ?? '');
-        $taken = $pdo->prepare("SELECT 1 FROM classrooms WHERE code LIKE ? OR lower(building_name) = lower(?) LIMIT 1");
-        $taken->execute([$prefix . '-%', $building_name]);
+        $taken = $pdo->prepare("SELECT fn_building_exists(?, ?)");
+        $taken->execute([$prefix, $building_name]);
         if (!preg_match('/^[A-Z]{2,5}$/', $prefix) || $building_name === '' || strlen($building_name) > 50) {
           $room_error = 'Enter the building name and a code of 2 to 5 letters.';
         } elseif ($taken->fetchColumn()) {
@@ -100,7 +97,7 @@ if ($is_post) {
         }
       } else {
         $key = $_POST['building'] ?? '';
-        $found = $pdo->query("SELECT code, building_name FROM classrooms")->fetchAll();
+        $found = $pdo->query("SELECT * FROM fn_classrooms()")->fetchAll();
         $prefix = $building_name = '';
         foreach ($found as $f) {
           if (building_key($f['code']) === $key) {
@@ -117,9 +114,8 @@ if ($is_post) {
     }
     $current = array_merge($current, $update);
     $day_no = array_search($update['day'], $day_names, true);
-    $room_stmt = $pdo->prepare("SELECT classroom_id FROM classrooms WHERE code = ?");
-    $room_stmt->execute([str_replace(' ', '-', $update['room'])]);
-    $room_id = $room_stmt->fetchColumn();
+    $room_ids = array_column($pdo->query("SELECT * FROM fn_classrooms()")->fetchAll(), 'classroom_id', 'code');
+    $room_id = $room_ids[str_replace(' ', '-', $update['room'])] ?? false;
 
     if ($update['subject'] === '') {
       $error = 'Choose or enter the subject.';
@@ -140,10 +136,10 @@ if ($is_post) {
         // the new room is saved only if the class is saved too
         $pdo->beginTransaction();
         if ($new_room && !$room_id) {
-          $pdo->prepare("INSERT INTO classrooms (code, building_name, floor) VALUES (?, ?, ?)")
-            ->execute([str_replace(' ', '-', $update['room']), $building_name, (int) $update['room'][strlen($update['room']) - 3]]);
+          $pdo->prepare("CALL sp_add_classroom(?, ?, ?, ?::int)")
+            ->execute([$_SESSION['user_id'], str_replace(' ', '-', $update['room']), $building_name, (int) $update['room'][strlen($update['room']) - 3]]);
         }
-        $stmt = $pdo->prepare("CALL save_class_schedule(?::int, ?, ?, ?::int, ?::time, ?::time, ?, ?, ?, NULL)");
+        $stmt = $pdo->prepare("CALL sp_save_class_schedule(?::int, ?, ?, ?::int, ?::time, ?::time, ?, ?, ?, NULL)");
         $stmt->execute([$id, $_SESSION['user_id'], str_replace(' ', '-', $update['room']), $day_no, date('H:i', $start), date('H:i', $end), $update['subject'], $update['instructor'] ?: null, $update['semester']]);
         $id = (int) $stmt->fetchColumn();
         $stmt->closeCursor();
@@ -160,9 +156,9 @@ if ($is_post) {
   }
 }
 
-$subject_options = $pdo->query("SELECT DISTINCT subject FROM class_schedules WHERE is_active ORDER BY subject")->fetchAll(PDO::FETCH_COLUMN);
+$subject_options = $pdo->query("SELECT * FROM fn_all_subjects()")->fetchAll(PDO::FETCH_COLUMN);
 if ($current['subject'] !== '' && !in_array($current['subject'], $subject_options, true)) $subject_options[] = $current['subject'];
-$instructor_options = $pdo->query("SELECT DISTINCT instructor FROM class_schedules WHERE is_active AND instructor IS NOT NULL AND instructor <> '' ORDER BY instructor")->fetchAll(PDO::FETCH_COLUMN);
+$instructor_options = $pdo->query("SELECT * FROM fn_instructor_options()")->fetchAll(PDO::FETCH_COLUMN);
 if ($current['instructor'] !== '' && !in_array($current['instructor'], $instructor_options, true)) $instructor_options[] = $current['instructor'];
 
 $roomMeta = array_values(array_filter($rooms, static fn($room) => $room['code'] === $current['room']));
@@ -170,10 +166,7 @@ $date = date('N') == array_search($current['day'], $day_names) ? date('Y-m-d') :
 $time_value = static fn($t) => $t === '' ? '' : date('H:i', strtotime($t));
 $building_key = $roomMeta ? $roomMeta[0]['building'] : 'new';
 
-$tl = $pdo->prepare("SELECT s.schedule_id, s.start_time, s.end_time, s.subject, sec.name AS who
-  FROM class_schedules s JOIN classrooms c USING (classroom_id) JOIN sections sec ON sec.section_id = s.section_id
-  WHERE s.is_active AND c.code = ? AND s.day_of_week = ?
-  ORDER BY s.start_time");
+$tl = $pdo->prepare("SELECT * FROM fn_room_day_timeline(?, ?)");
 $tl->execute([str_replace(' ', '-', $current['room']), (int) array_search($current['day'], $day_names, true)]);
 $timeline = [];
 foreach ($tl as $r) {

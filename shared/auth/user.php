@@ -9,8 +9,7 @@ $user = ["name" => "Guest", "role" => "guest", "label" => "View only"];
 
 if (isset($_SESSION["user_id"])) {
     include_once __DIR__ . "/../core/db.php";
-    $stmt = $pdo->prepare("SELECT u.full_name, u.role, u.must_change_password, s.name AS section
-    FROM users u LEFT JOIN sections s USING (section_id) WHERE u.user_id = ?");
+    $stmt = $pdo->prepare("SELECT * FROM fn_account(?)");
     $stmt->execute([$_SESSION["user_id"]]);
     $account = $stmt->fetch();
 

@@ -12,9 +12,9 @@ CREATE TABLE IF NOT EXISTS audit_log (
   table_name  TEXT        NOT NULL,
   operation   TEXT        NOT NULL CHECK (operation IN ('INSERT','UPDATE','DELETE')),
   record_id   TEXT        NOT NULL,
--- changed columns for updates
+-- changed columns updates
   old_data    JSONB,
--- complete data for inserts
+-- complete data inserts
   new_data    JSONB,
   changed_by  TEXT        NOT NULL,
   changed_at  TIMESTAMPTZ NOT NULL DEFAULT clock_timestamp()
@@ -92,7 +92,7 @@ BEGIN
     SELECT jsonb_object_agg(n.key, n.value), jsonb_object_agg(n.key, to_jsonb(OLD) -> n.key)
     INTO v_new, v_old
     FROM jsonb_each(to_jsonb(NEW)) n
--- changed columns only
+-- changed columns database
     WHERE to_jsonb(OLD) -> n.key IS DISTINCT FROM n.value;
     INSERT INTO audit_log (table_name, operation, record_id, old_data, new_data, changed_by)
     VALUES (TG_TABLE_NAME, TG_OP, to_jsonb(NEW) ->> TG_ARGV[0], v_old, v_new, v_actor);

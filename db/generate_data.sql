@@ -1,9 +1,9 @@
 -- bulk reservation data generator
 
 SET client_encoding = 'UTF8';
--- session speeds up sort joins
+-- speed up sort joins
 SET work_mem = '256MB';
--- same data every run reproducible
+-- produce reproducible generated data
 SELECT setseed(0.42);
 
 -- truncate reservations restart identity
@@ -38,12 +38,12 @@ INSERT INTO reservations
        (user_id, section_id, classroom_id, reservation_date,
         start_time, end_time, subject, purpose, status, created_at)
 WITH
--- all tunables one place
+-- keep generation settings together
 cfg AS (
   SELECT (SELECT array_agg(classroom_id ORDER BY classroom_id) FROM classrooms) AS rooms,
          (SELECT count(*) FROM classrooms)                       AS nr,
          (SELECT count(*) FROM users WHERE role = 'class_rep')   AS nreps,
--- hourly 07 00 21 00
+-- generate hourly daytime slots
          14                                                       AS slots,
 -- generate five year range
          1826                                                     AS days,
@@ -84,13 +84,13 @@ purposes(list) AS (
 gen AS (
   SELECT g,
          CASE WHEN g <= c.nr * c.slots * c.days
--- first use unique cell
+-- reserve unique room cells
               THEN g - 1
--- extra rows spread out
+-- spread additional bookings evenly
               ELSE ((g - 1) * 7919::bigint) % (c.nr * c.slots * c.days)
--- which room slot day
+-- identify target room slot
          END                                    AS cell,
--- 0 first use cell
+-- track first cell usage
          (g - 1) /  (c.nr * c.slots * c.days)   AS attempt
   FROM cfg c, generate_series(1, (SELECT total_rows FROM cfg)) AS g
 ),

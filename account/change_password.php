@@ -10,17 +10,17 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     include_once __DIR__ . "/../shared/core/db.php";
     $password = $_POST["password"];
 
-    $stmt = $pdo->prepare("SELECT password_hash FROM users WHERE user_id = ?");
-    $stmt->execute([$_SESSION["user_id"]]);
+    $stmt = $pdo->prepare("SELECT fn_check_password(?, ?)");
+    $stmt->execute([$_SESSION["user_id"], $password]);
 
     if (strlen($password) < 8) {
         $error = "Password must be at least 8 characters.";
     } else if ($password !== $_POST["confirm"]) {
         $error = "Passwords do not match.";
-    } else if (password_verify($password, $stmt->fetchColumn())) {
+    } else if ($stmt->fetchColumn()) {
         $error = "Use a password different from your current one.";
     } else {
-        $stmt = $pdo->prepare("CALL change_password(?, ?)");
+        $stmt = $pdo->prepare("CALL sp_change_password(?, ?)");
         $stmt->execute([$_SESSION["user_id"], password_hash($password, PASSWORD_DEFAULT)]);
         header("Location: " . ($_SESSION["role"] == "admin" ? "../admin/admin_dashboard.php" : "../rooms.php"));
         exit;

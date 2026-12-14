@@ -18,12 +18,12 @@ $uid = $_SESSION['user_id'];
 $notice = $_SESSION['request_notice'] ?? "";
 unset($_SESSION['request_notice']);
 
-executeQuery("CALL expire_cancellation_reports(?::timestamp)", [date('Y-m-d H:i:s')]);
+executeQuery("CALL sp_expire_cancellation_reports()");
 
 if (($_SERVER['REQUEST_METHOD'] ?? '') == 'POST' && isset($_POST['withdraw_id'])) {
   $result = executeQuery(
-    "CALL withdraw_reservation(?::int, ?, ?, ?::timestamp, NULL)",
-    [(int) $_POST['withdraw_id'], $uid, $user['label'], date('Y-m-d H:i:s')]
+    "CALL sp_withdraw_reservation(?::int, ?, NULL)",
+    [(int) $_POST['withdraw_id'], $uid]
   )->fetchColumn();
   if ($result) {
     $notice = $result;
@@ -31,38 +31,20 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') == 'POST' && isset($_POST['withdraw_id'])
 }
 
 $requests = [];
-$stmt = executeQuery("SELECT r.reservation_id AS id, c.code, r.reservation_date AS d, r.start_time, r.end_time, r.status, r.created_at
-  FROM reservations r JOIN classrooms c USING (classroom_id) WHERE r.user_id = ?", [$uid]);
-foreach ($stmt as $r) {
+foreach (executeQuery("SELECT * FROM fn_my_requests(?)", [$uid]) as $r) {
+  $reservation = $r['type'] == 'Reservation';
   $upcoming = strtotime($r['d'] . ' ' . $r['start_time']) > time();
   $requests[] = [
-    'id' => $r['id'],
+    'id' => $r['request_id'],
     'room' => str_replace('-', ' ', $r['code']),
     'date' => date('M j, Y', strtotime($r['d'])),
     'time' => slot_label($r['start_time'], $r['end_time']),
-    'type' => 'Reservation',
-    'status' => $r['status'] == 'cancelled' ? 'withdrawn' : $r['status'],
-    'can_withdraw' => $upcoming && in_array($r['status'], ['pending', 'approved']),
+    'type' => $r['type'],
+    'status' => $reservation && $r['status'] == 'cancelled' ? 'withdrawn' : $r['status'],
+    'can_withdraw' => $reservation && $upcoming && in_array($r['status'], ['pending', 'approved']),
     'created' => $r['created_at'],
   ];
 }
-$stmt = executeQuery("SELECT c.code, cr.class_date AS d, s.start_time, s.end_time, cr.status, cr.created_at
-  FROM cancellation_reports cr
-  JOIN class_schedules s USING (schedule_id) JOIN classrooms c ON c.classroom_id = s.classroom_id
-  WHERE cr.user_id = ?", [$uid]);
-foreach ($stmt as $r) {
-  $requests[] = [
-    'id' => 0,
-    'room' => str_replace('-', ' ', $r['code']),
-    'date' => date('M j, Y', strtotime($r['d'])),
-    'time' => slot_label($r['start_time'], $r['end_time']),
-    'type' => 'Cancellation report',
-    'status' => $r['status'],
-    'can_withdraw' => false,
-    'created' => $r['created_at'],
-  ];
-}
-usort($requests, fn($a, $b) => strtotime($b['created']) <=> strtotime($a['created']));
 
 $title = "My Requests";
 include __DIR__ . "/../shared/layout/head.php";

@@ -25,7 +25,7 @@ if (
   $date = $_GET['date'];
 }
 $date_display = date('l, M j, Y', strtotime($date));
-executeQuery("CALL expire_cancellation_reports(?::timestamp)", [date('Y-m-d H:i:s')]);
+executeQuery("CALL sp_expire_cancellation_reports()");
 $schedule = load_room_schedule($pdo, $room_code, $date);
 
 $title = "Room " . $room_code;

@@ -6,17 +6,14 @@ include __DIR__ . "/../shared/layout/sidebar.php";
 $escape = static fn($value) => htmlspecialchars((string)$value, ENT_QUOTES, 'UTF-8');
 $day_names = [1 => 'Monday', 2 => 'Tuesday', 3 => 'Wednesday', 4 => 'Thursday', 5 => 'Friday', 6 => 'Saturday', 7 => 'Sunday'];
 
-$me = $pdo->prepare("SELECT u.section_id, s.name FROM users u JOIN sections s USING (section_id) WHERE u.user_id = ?");
+$me = $pdo->prepare("SELECT section_id, section AS name FROM fn_account(?)");
 $me->execute([$_SESSION['user_id']]);
 $mine = $me->fetch();
 $section_id = (int) $mine['section_id'];
 $section = $mine['name'];
 
-$list = $pdo->prepare("SELECT s.schedule_id, s.subject, s.instructor, s.semester, s.day_of_week, s.start_time, s.end_time, c.code
-  FROM class_schedules s JOIN classrooms c USING (classroom_id)
-  WHERE s.section_id = ? AND s.is_active
-  ORDER BY s.semester, s.day_of_week, s.start_time");
-$list->execute([$section_id]);
+$list = $pdo->prepare("SELECT * FROM fn_section_schedule(?)");
+$list->execute([$_SESSION['user_id']]);
 
 // group by semester, then by day
 $by_semester = [];

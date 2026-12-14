@@ -12,16 +12,18 @@ if (
   $date = $_GET['date'];
 }
 
-executeQuery("CALL expire_cancellation_reports(?::timestamp)", [date('Y-m-d H:i:s')]);
+executeQuery("CALL sp_expire_cancellation_reports()");
 
 $section = $account['section'];
 
 // send the report after the rep confirms it in the pop up
 if (($_SERVER['REQUEST_METHOD'] ?? '') == 'POST') {
-  $class = executeQuery("SELECT s.schedule_id, s.start_time, s.end_time, c.code, s.section_id
-    FROM class_schedules s JOIN classrooms c USING (classroom_id) JOIN sections sec ON sec.section_id = s.section_id
-    WHERE s.schedule_id = ? AND sec.name = ? AND s.is_active AND s.day_of_week = EXTRACT(ISODOW FROM ?::date)",
-    [(int) ($_POST['schedule_id'] ?? 0), $section, $date])->fetch();
+  $class = null;
+  foreach (executeQuery("SELECT * FROM fn_class_day_schedule(?, ?)", [$_SESSION['user_id'], $date]) as $c) {
+    if ((int) $c['schedule_id'] === (int) ($_POST['schedule_id'] ?? 0)) {
+      $class = $c;
+    }
+  }
 
   if (!$class || ($_POST['date'] ?? '') !== $date || strtotime("$date $class[start_time]") <= time()) {
     $_SESSION['schedule_error'] = "This class can no longer be reported. You can only report a cancellation before the class starts.";
@@ -29,19 +31,9 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') == 'POST') {
     $room = str_replace('-', ' ', $class['code']);
     $when = "$room on " . date('M j', strtotime($date)) . ", " . slot_label($class['start_time'], $class['end_time']);
     try {
-      $pdo->beginTransaction();
-      $pdo->prepare("INSERT INTO cancellation_reports (schedule_id, class_date, user_id, reason) VALUES (?, ?, ?, ?)")
-        ->execute([$class['schedule_id'], $date, $_SESSION['user_id'], 'No reason given']);
-      $pdo->prepare("CALL notify_section_and_admins(?::int, ?)")
-        ->execute([$class['section_id'], mb_substr("$section sent a cancellation report for $when. Waiting for the class president to confirm or reject it before the class starts.", 0, 255)]);
-      $pdo->prepare("INSERT INTO activity_logs (user_id, action) VALUES (?, ?)")
-        ->execute([$_SESSION['user_id'], mb_substr("Submitted cancellation report ($section, $when)", 0, 255)]);
-      $pdo->commit();
-      $_SESSION['schedule_sent'] = $when;
+      $_SESSION['schedule_sent'] = executeProcedure("CALL sp_submit_cancellation_report(?::int, ?, ?, ?, NULL)",
+        [$class['schedule_id'], $_SESSION['user_id'], $date, 'No reason given']);
     } catch (PDOException $e) {
-      if ($pdo->inTransaction()) {
-        $pdo->rollBack();
-      }
       $_SESSION['schedule_error'] = $e->getCode() == '23505'
         ? "A report for this class on that date already exists."
         : "Could not send the report. Please try again.";
@@ -56,17 +48,7 @@ $error = $_SESSION['schedule_error'] ?? '';
 unset($_SESSION['schedule_sent'], $_SESSION['schedule_error']);
 
 // classes of this section on the chosen day, with the latest report for that date
-$classes = executeQuery("SELECT s.schedule_id, s.subject, s.instructor, s.start_time, s.end_time, c.code, cr.status AS report
-  FROM class_schedules s
-  JOIN classrooms c USING (classroom_id)
-  JOIN sections sec ON sec.section_id = s.section_id
-  LEFT JOIN LATERAL (
-    SELECT status FROM cancellation_reports
-    WHERE schedule_id = s.schedule_id AND class_date = ?::date
-    ORDER BY report_id DESC LIMIT 1
-  ) cr ON TRUE
-  WHERE sec.name = ? AND s.is_active AND s.day_of_week = EXTRACT(ISODOW FROM ?::date)
-  ORDER BY s.start_time", [$date, $section, $date])->fetchAll();
+$classes = executeQuery("SELECT * FROM fn_class_day_schedule(?, ?)", [$_SESSION['user_id'], $date])->fetchAll();
 
 $report_states = [
   'pending' => ['label' => 'Report pending', 'icon' => 'hourglass', 'class' => 'status-pending'],

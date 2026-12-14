@@ -40,7 +40,7 @@ CREATE TABLE class_schedules (
   classroom_id INT NOT NULL REFERENCES classrooms,
   section_id   INT NOT NULL REFERENCES sections,
   semester     VARCHAR(30)  NOT NULL,
--- monday is day one
+-- monday day one
   day_of_week  SMALLINT     NOT NULL CHECK (day_of_week BETWEEN 1 AND 7),
   start_time   TIME         NOT NULL,
   end_time     TIME         NOT NULL,

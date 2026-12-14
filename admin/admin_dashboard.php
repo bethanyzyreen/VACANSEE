@@ -6,9 +6,10 @@ include __DIR__ . "/../shared/data/admin.php";
 
 $activity = load_activity($pdo, false, 5);
 $today = date('Y-m-d');
-$reservations_today = executeQuery("SELECT COUNT(*) FROM reservations WHERE reservation_date = ?::date AND status IN ('pending', 'approved')", [$today])->fetchColumn();
+$counts = executeQuery("SELECT * FROM fn_dashboard_counts(?)", [$today])->fetch();
+$reservations_today = $counts['reservations_today'];
 $available_now = count(array_filter($rooms, fn($r) => $r['status'] == 'available'));
-$cancelled_today = executeQuery("SELECT COUNT(*) FROM cancellation_reports WHERE class_date = ?::date AND status = 'confirmed'", [$today])->fetchColumn();
+$cancelled_today = $counts['cancelled_today'];
 
 $escape = static fn($value) => htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
 $title = 'Admin Dashboard';

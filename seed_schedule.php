@@ -6,10 +6,13 @@ if (!in_array($_SERVER['REMOTE_ADDR'] ?? '', ['127.0.0.1', '::1'])) {
 include __DIR__ . "/shared/core/db.php";
 include __DIR__ . "/shared/data/courses.php";
 
+// this localhost only script seeds data, so it works as the admin role
+$pdo->exec('SET ROLE vacansee_admin');
+
 $semester = '1st Semester 2026-2027';
 $class_times = [['07:30', '09:00'], ['09:00', '10:30'], ['10:30', '12:00'], ['13:00', '14:30'], ['14:30', '16:00'], ['16:00', '17:30']];
 
-$add_section = $pdo->prepare("CALL add_section(?)");
+$add_section = $pdo->prepare("CALL sp_add_section(?)");
 foreach (array_keys($course_subjects) as $course) {
   for ($year = 1; $year <= 4; $year++) {
     $add_section->execute(["$course $year-1"]);
@@ -17,16 +20,14 @@ foreach (array_keys($course_subjects) as $course) {
 }
 
 $sections = [];
-foreach ($pdo->query("SELECT section_id, name FROM sections") as $section) {
+foreach ($pdo->query("SELECT * FROM fn_sections()") as $section) {
   $course = explode(' ', $section['name'])[0];
   $sections[$course][] = $section['section_id'];
 }
 
-$rooms = $pdo->query("SELECT classroom_id, code FROM classrooms c
-  WHERE NOT EXISTS (SELECT 1 FROM class_schedules s WHERE s.classroom_id = c.classroom_id AND s.is_active)
-  ORDER BY code")->fetchAll();
+$rooms = $pdo->query("SELECT * FROM fn_unscheduled_rooms()")->fetchAll();
 
-$insert = $pdo->prepare("CALL add_class_schedule(?, ?, ?, ?::int, ?::time, ?::time, ?, ?, NULL)");
+$insert = $pdo->prepare("CALL sp_add_class_schedule(?, ?, ?, ?::int, ?::time, ?::time, ?, ?, NULL)");
 
 $added = 0;
 $error = '';

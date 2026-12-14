@@ -4,15 +4,13 @@ include __DIR__ . "/../shared/auth/user.php";
 include __DIR__ . "/../shared/layout/sidebar.php";
 
 
-$me = executeQuery("SELECT section_id FROM users WHERE user_id = ?", [$_SESSION['user_id']])->fetch();
-
-executeQuery("CALL expire_cancellation_reports(?::timestamp)", [date('Y-m-d H:i:s')]);
+executeQuery("CALL sp_expire_cancellation_reports()");
 
 if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && isset($_POST['report_index'], $_POST['decision'])  && in_array($_POST['decision'], ['confirmed', 'rejected'], true)
 ) {
   $result = executeQuery(
-    "CALL decide_cancellation_report(?::int, ?, ?, ?::timestamp, NULL)",
-    [(int) $_POST['report_index'], $_SESSION['user_id'], $_POST['decision'], date('Y-m-d H:i:s')]
+    "CALL sp_decide_cancellation_report(?::int, ?, ?, NULL)",
+    [(int) $_POST['report_index'], $_SESSION['user_id'], $_POST['decision']]
   )->fetchColumn();
   if ($result) {
     $_SESSION['cancellation_reports_notice'] = $result;
@@ -22,13 +20,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && isset($_POST['report_index'
 }
 
 $reports = [];
-$stmt = executeQuery("SELECT cr.report_id, c.code, cr.class_date, s.start_time, s.end_time, sec.name AS section, cr.reason
-  FROM cancellation_reports cr
-  JOIN class_schedules s USING (schedule_id)
-  JOIN classrooms c ON c.classroom_id = s.classroom_id
-  JOIN sections sec ON sec.section_id = s.section_id
-  WHERE cr.status = 'pending' AND s.section_id = ? AND (cr.class_date + s.start_time) > ?::timestamp
-  ORDER BY cr.class_date, s.start_time", [$me['section_id'], date('Y-m-d H:i:s')]);
+$stmt = executeQuery("SELECT * FROM fn_pending_reports(?)", [$_SESSION['user_id']]);
 foreach ($stmt as $r) {
   $reports[] = [
     'id' => $r['report_id'],

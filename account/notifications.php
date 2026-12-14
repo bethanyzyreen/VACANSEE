@@ -14,7 +14,7 @@ $notification_statuses = [
 
 $notifications = [];
 if (isset($_SESSION['user_id'])) {
-  $stmt = executeQuery("SELECT message, created_at FROM notifications WHERE user_id = ? ORDER BY created_at DESC LIMIT 50", [$_SESSION['user_id']]);
+  $stmt = executeQuery("SELECT * FROM fn_notifications(?)", [$_SESSION['user_id']]);
   foreach ($stmt as $n) {
     $msg = $n['message'];
     $st = 'reserved';

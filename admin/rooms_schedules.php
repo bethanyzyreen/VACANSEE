@@ -4,9 +4,7 @@ include __DIR__ . "/../shared/auth/user.php";
 include __DIR__ . "/../shared/layout/sidebar.php";
 
 $schedules = [];
-$stmt = executeQuery("SELECT c.code, s.day_of_week, s.start_time, s.end_time, s.subject, s.instructor, sec.name AS section
-  FROM class_schedules s JOIN classrooms c USING (classroom_id) JOIN sections sec ON sec.section_id = s.section_id
-  WHERE s.is_active ORDER BY c.code, s.day_of_week, s.start_time");
+$stmt = executeQuery("SELECT * FROM fn_all_schedules()");
 foreach ($stmt as $r) {
   $schedules[] = [
     'room' => str_replace('-', ' ', $r['code']),

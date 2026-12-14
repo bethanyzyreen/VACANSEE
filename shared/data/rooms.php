@@ -30,7 +30,7 @@ function building_key(string $code): string
   return ['NB' => 'new', 'MB' => 'main', 'CL' => 'lab'][$prefix] ?? strtolower($prefix);
 }
 
-foreach ($pdo->query("SELECT code, building_name, floor FROM classrooms ORDER BY code") as $c) {
+foreach ($pdo->query("SELECT * FROM fn_classrooms()") as $c) {
   $key = building_key($c['code']);
   if (!isset($buildings[$key])) {
     $buildings[$key] = ['name' => $c['building_name'], 'icon' => 'building-2', 'floors' => []];
@@ -50,34 +50,8 @@ function fmt_time($t)
 
 function load_rooms(PDO $pdo, string $date, string $time): array
 {
-  $end = date('H:i', strtotime($time) + 60);
-  $stmt = $pdo->prepare("
-    WITH p AS (SELECT ?::date AS d, ?::time AS s, ?::time AS e)
-    SELECT c.code, c.floor,
-           room_status(c.classroom_id, p.d, p.s, p.e) AS status,
-           cur.ends_at, cur.who, nxt.next_start
-    FROM classrooms c CROSS JOIN p
-    LEFT JOIN LATERAL (
-      SELECT s.end_time AS ends_at, sec.name AS who
-      FROM class_schedules s JOIN sections sec ON sec.section_id = s.section_id
-      WHERE s.is_active AND s.classroom_id = c.classroom_id
-        AND s.day_of_week = EXTRACT(ISODOW FROM p.d)
-        AND s.start_time <= p.s AND s.end_time > p.s
-      LIMIT 1
-    ) cur ON TRUE
-    LEFT JOIN LATERAL (
-      SELECT MIN(t) AS next_start FROM (
-        SELECT s.start_time AS t FROM class_schedules s
-        WHERE s.is_active AND s.classroom_id = c.classroom_id
-          AND s.day_of_week = EXTRACT(ISODOW FROM p.d) AND s.start_time > p.s
-        UNION ALL
-        SELECT r.start_time FROM reservations r
-        WHERE r.classroom_id = c.classroom_id AND r.reservation_date = p.d
-          AND r.status IN ('pending', 'approved') AND r.start_time > p.s
-      ) x
-    ) nxt ON TRUE
-    ORDER BY c.code");
-  $stmt->execute([$date, $time, $end]);
+  $stmt = $pdo->prepare("SELECT * FROM fn_room_overview(?, ?)");
+  $stmt->execute([$date, $time]);
 
   $rooms = [];
   foreach ($stmt as $r) {
@@ -112,14 +86,8 @@ function slot_label($s, $e)
 
 function room_time_slots(PDO $pdo, string $code, string $date): array
 {
-  $stmt = $pdo->prepare("
-    SELECT s.start_time, s.end_time FROM class_schedules s JOIN classrooms c USING (classroom_id)
-    WHERE c.code = ? AND s.is_active AND s.day_of_week = EXTRACT(ISODOW FROM ?::date)
-    UNION
-    SELECT r.start_time, r.end_time FROM reservations r JOIN classrooms c USING (classroom_id)
-    WHERE c.code = ? AND r.reservation_date = ?::date AND r.status IN ('pending', 'approved')
-    ORDER BY 1, 2");
-  $stmt->execute([$code, $date, $code, $date]);
+  $stmt = $pdo->prepare("SELECT * FROM fn_room_busy_slots(?, ?)");
+  $stmt->execute([$code, $date]);
 
   $slots = [];
   $busy = [];
@@ -151,39 +119,15 @@ function load_room_schedule(PDO $pdo, string $code, string $date): array
 {
   $code = str_replace(' ', '-', $code);
   $times = room_time_slots($pdo, $code, $date);
-  $values = implode(', ', array_fill(0, count($times), '(?::time, ?::time)'));
-
-  $stmt = $pdo->prepare("
-    WITH p AS (SELECT ?::date AS d)
-    SELECT g.s, g.e,
-           room_status(c.classroom_id, p.d, g.s, g.e) AS status,
-           cls.subject, cls.who, cls.start_time AS class_start, cls.end_time AS class_end,
-           res.subject AS res_subject, res.who AS res_who
-    FROM classrooms c CROSS JOIN p
-    CROSS JOIN (VALUES $values) AS g(s, e)
-     LEFT JOIN LATERAL (
-      SELECT s2.subject, sec.name AS who, s2.start_time, s2.end_time
-      FROM class_schedules s2 JOIN sections sec ON sec.section_id = s2.section_id
-      WHERE s2.is_active AND s2.classroom_id = c.classroom_id
-        AND s2.day_of_week = EXTRACT(ISODOW FROM p.d)
-        AND s2.start_time < g.e AND s2.end_time > g.s
-      LIMIT 1
-    ) cls ON TRUE
-    LEFT JOIN LATERAL (
-      SELECT r.subject, sec.name AS who
-      FROM reservations r JOIN sections sec ON sec.section_id = r.section_id
-      WHERE r.classroom_id = c.classroom_id AND r.reservation_date = p.d
-        AND r.status IN ('pending', 'approved')
-        AND r.start_time < g.e AND r.end_time > g.s
-      LIMIT 1
-    ) res ON TRUE
-    WHERE c.code = ?
-    ORDER BY g.s");
-  $stmt->execute(array_merge([$date], array_merge(...$times), [$code]));
-
+  $stmt = $pdo->prepare("SELECT * FROM fn_room_slot_details(?, ?, ?, ?)");
 
   $slots = [];
-  foreach ($stmt as $r) {
+  foreach ($times as [$from, $to]) {
+    $stmt->execute([$code, $date, $from, $to]);
+    $r = $stmt->fetch();
+    if (!$r) {
+      continue;
+    }
     if ($r['status'] == 'available') {
       $details = 'No class scheduled';
     } elseif ($r['status'] == 'pending') {
@@ -194,11 +138,11 @@ function load_room_schedule(PDO $pdo, string $code, string $date): array
       $details = 'Reserved · ' . $r['res_who'] . ' · ' . $r['res_subject'];
     }
     $slots[] = [
-      'label' => slot_label($r['s'], $r['e']),
+      'label' => slot_label($from, $to),
       'details' => $details,
       'status' => $r['status'],
-      'start' => $r['s'],
-      'end' => $r['e'],
+      'start' => $from . ':00',
+      'end' => $to . ':00',
       'section' => $r['who'],
       'class_start' => $r['class_start'],
       'class_end' => $r['class_end'],

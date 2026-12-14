@@ -92,7 +92,7 @@ BEGIN
   WHERE u.user_id = p_user_id;
   IF NOT FOUND THEN RAISE EXCEPTION 'Account not found'; END IF;
 
--- cancelled classes are bookable
+-- cancelled classes bookable
   IF room_status(v_room, p_date, p_start, p_end) NOT IN ('available', 'cancelled') THEN
     RAISE EXCEPTION 'Room is no longer available at that time';
   END IF;

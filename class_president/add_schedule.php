@@ -8,7 +8,7 @@ $day_names = [1 => 'Monday', 2 => 'Tuesday', 3 => 'Wednesday', 4 => 'Thursday', 
 $escape = static fn($value) => htmlspecialchars((string)$value, ENT_QUOTES, 'UTF-8');
 
 // the form always belongs to the president's own section
-$me = $pdo->prepare("SELECT u.section_id, s.name FROM users u JOIN sections s USING (section_id) WHERE u.user_id = ?");
+$me = $pdo->prepare("SELECT section_id, section AS name FROM fn_account(?)");
 $me->execute([$_SESSION["user_id"]]);
 $mine = $me->fetch();
 $section_id = (int) $mine["section_id"];
@@ -39,8 +39,8 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
   } elseif (!$rows) {
     $error = 'Add at least one class.';
   } else {
-    $room_ids = $pdo->query("SELECT code, classroom_id FROM classrooms")->fetchAll(PDO::FETCH_KEY_PAIR);
-    $insert = $pdo->prepare("CALL add_class_schedule(?, ?, ?, ?::int, ?::time, ?::time, ?, ?, NULL)");
+    $room_ids = array_column($pdo->query("SELECT * FROM fn_classrooms()")->fetchAll(), 'classroom_id', 'code');
+    $insert = $pdo->prepare("CALL sp_add_my_class_schedule(?, ?, ?, ?::int, ?::time, ?::time, ?, ?, NULL)");
 
     // all classes are saved together, or none are
     $pdo->beginTransaction();
@@ -63,7 +63,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
       } elseif (!$room) {
         $row_errors[$i] = 'Choose a room.';
       } else {
-        $insert->execute([$room, $section_id, $semester, $day, date('H:i', $start), date('H:i', $end), $row['subject'], $row['instructor']]);
+        $insert->execute([$_SESSION['user_id'], str_replace(' ', '-', $row['room']), $semester, $day, date('H:i', $start), date('H:i', $end), $row['subject'], $row['instructor']]);
         $result = (string) $insert->fetchColumn();
         $insert->closeCursor();
         if ($result !== '') $row_errors[$i] = $result;
@@ -75,7 +75,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
       $error = 'Nothing was saved. Please fix the class(es) marked below.';
     } else {
       $pdo->commit();
-      executeQuery("CALL record_schedule_upload(?, ?, ?::int, ?::int)", [$_SESSION['user_id'], $section, count($rows), 0]);
+      executeQuery("CALL sp_record_schedule_upload(?, ?::int)", [$_SESSION['user_id'], count($rows)]);
       $_SESSION['schedule_added'] = ['section' => $section, 'semester' => $semester, 'count' => count($rows), 'conflicts' => 0];
       header('Location: schedule_added.php');
       exit;
@@ -83,8 +83,8 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
   }
 }
 
-$subject_options = $pdo->query("SELECT DISTINCT subject FROM class_schedules WHERE is_active ORDER BY subject")->fetchAll(PDO::FETCH_COLUMN);
-$instructor_options = $pdo->query("SELECT DISTINCT instructor FROM class_schedules WHERE is_active AND instructor IS NOT NULL AND instructor <> '' ORDER BY instructor")->fetchAll(PDO::FETCH_COLUMN);
+$subject_options = $pdo->query("SELECT * FROM fn_all_subjects()")->fetchAll(PDO::FETCH_COLUMN);
+$instructor_options = $pdo->query("SELECT * FROM fn_instructor_options()")->fetchAll(PDO::FETCH_COLUMN);
 
 function class_row(string $i, array $v, string $err, array $rooms, array $buildings, array $day_names, callable $escape): void
 { ?>

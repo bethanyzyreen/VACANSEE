@@ -5,11 +5,11 @@ $error = "";
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
   include_once __DIR__ . "/../shared/core/db.php";
 
-  $stmt = $pdo->prepare("SELECT * FROM users WHERE user_id = ?");
-  $stmt->execute([strtoupper(trim($_POST["user_id"]))]);
+  $stmt = $pdo->prepare("SELECT * FROM fn_login(?, ?)");
+  $stmt->execute([$_POST["user_id"], $_POST["password"]]);
   $account = $stmt->fetch();
 
-  if ($account && password_verify($_POST["password"], $account["password_hash"])) {
+  if ($account) {
     session_regenerate_id(true);
     $_SESSION["user_id"] = $account["user_id"];
     $_SESSION["role"] = $account["role"];

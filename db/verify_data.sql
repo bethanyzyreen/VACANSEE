@@ -29,7 +29,7 @@ SELECT status, count(*) AS rows,
        round(100.0 * count(*) / sum(count(*)) OVER (), 1) AS pct
 FROM reservations GROUP BY status ORDER BY rows DESC;
 
--- rows grouped by year
+-- rows grouped year
 SELECT extract(year FROM reservation_date)::int AS year, count(*) AS rows,
        min(reservation_date) AS first_day, max(reservation_date) AS last_day
 FROM reservations GROUP BY 1 ORDER BY 1;
