@@ -1,20 +1,14 @@
--- bulk reservation data generator
 
 SET client_encoding = 'UTF8';
--- speed up sort joins
 SET work_mem = '256MB';
--- produce reproducible generated data
 SELECT setseed(0.42);
 
 BEGIN;
 
--- truncate reservations restart identity
 TRUNCATE reservations RESTART IDENTITY;
 
--- allow past dates during bulk load
 ALTER TABLE reservations DISABLE TRIGGER USER;
 
--- insert demo sections
 INSERT INTO sections (name)
 SELECT c || ' ' || y || '-' || n
 FROM unnest(ARRAY['BSIT','BSEE','BSECE','BSIE','BSENT','BPAFA',
@@ -23,7 +17,6 @@ FROM unnest(ARRAY['BSIT','BSEE','BSECE','BSIE','BSENT','BPAFA',
      generate_series(1, 2) AS n
 ON CONFLICT (name) DO NOTHING;
 
--- insert section representatives
 INSERT INTO users (user_id, full_name, password_hash, role, section_id, must_change_password)
 SELECT 'REP-' || lpad((1000 + row_number() OVER (ORDER BY s.section_id))::text, 4, '0') || '-ST-0',
        s.name || ' Representative',
@@ -37,24 +30,19 @@ WHERE NOT EXISTS (SELECT 1 FROM users u
                   WHERE u.section_id = s.section_id AND u.role = 'class_rep')
 ON CONFLICT DO NOTHING;
 
--- generate million reservations
 INSERT INTO reservations
        (user_id, section_id, classroom_id, reservation_date,
         start_time, end_time, subject, purpose, status, created_at)
 WITH
--- keep generation settings together
 cfg AS (
   SELECT (SELECT array_agg(classroom_id ORDER BY classroom_id) FROM classrooms) AS rooms,
          (SELECT count(*) FROM classrooms)                       AS nr,
          (SELECT count(*) FROM users WHERE role = 'class_rep')   AS nreps,
--- generate hourly daytime slots
          14                                                       AS slots,
--- generate five year range
          1826                                                     AS days,
          CURRENT_DATE - 1460                                      AS first_day,
          1000000                                                  AS total_rows
 ),
--- same subjects app seeds
 subjects(course, list) AS (
   VALUES
    ('BSEE',      ARRAY['Electrical Circuits 2','Power Systems Analysis','Electromagnetics','Control Systems']),
@@ -69,7 +57,6 @@ subjects(course, list) AS (
    ('DIT',       ARRAY['Programming Fundamentals','Computer Hardware Servicing','Systems Analysis and Design','Network Basics']),
    ('DOMTLOM',   ARRAY['Legal Office Procedures','Records Management','Business Correspondence','Legal Documentation'])
 ),
--- numbered reps their subjects
 reps AS (
   SELECT row_number() OVER (ORDER BY u.user_id) AS rn,
          u.user_id, u.section_id,
@@ -84,17 +71,12 @@ purposes(list) AS (
                 'Organization meeting','Project defense rehearsal','Laboratory activity',
                 'Quiz','Tutoring','Class meeting'])
 ),
--- million generated rows
 gen AS (
   SELECT g,
          CASE WHEN g <= c.nr * c.slots * c.days
--- reserve unique room cells
               THEN g - 1
--- spread additional bookings evenly
               ELSE ((g - 1) * 7919::bigint) % (c.nr * c.slots * c.days)
--- identify target room slot
          END                                    AS cell,
--- track first cell usage
          (g - 1) /  (c.nr * c.slots * c.days)   AS attempt
   FROM cfg c, generate_series(1, (SELECT total_rows FROM cfg)) AS g
 ),
@@ -110,13 +92,11 @@ cells AS (
          random()                                                       AS r_created,
          random()                                                       AS r_minute
   FROM gen CROSS JOIN cfg c
--- evaluate random values once
   OFFSET 0
 ),
 flagged AS (
   SELECT x.*,
          x.st + INTERVAL '1 hour' AS et,
--- cell usable active booking reused
          ( x.attempt > 0
            OR ( x.d >= CURRENT_DATE
                 AND EXISTS (SELECT 1 FROM class_schedules s
@@ -143,33 +123,26 @@ SELECT rp.user_id,
        rp.subj[1 + floor(f.r_subj * cardinality(rp.subj))::int],
        p.list[1 + floor(f.r_purp * cardinality(p.list))::int],
        CASE
--- never blocks anything
          WHEN f.blocked THEN
               CASE WHEN f.r_status < 0.60 THEN 'cancelled' ELSE 'rejected' END
--- assign past booking statuses
          WHEN f.d < CURRENT_DATE THEN
               CASE WHEN f.r_status < 0.88 THEN 'approved'
                    WHEN f.r_status < 0.96 THEN 'cancelled'
                    ELSE 'rejected' END
--- assign future booking statuses
          ELSE
-              CASE WHEN f.r_status < 0.65 THEN 'approved'
-                   WHEN f.r_status < 0.85 THEN 'pending'
+              CASE WHEN f.r_status < 0.85 THEN 'approved'
                    WHEN f.r_status < 0.95 THEN 'cancelled'
                    ELSE 'rejected' END
        END,
--- requested 1 14 days booking
        (f.d + f.st) - (1 + floor(f.r_created * 14)) * INTERVAL '1 day'
                     - floor(f.r_minute * 1440) * INTERVAL '1 minute'
 FROM flagged f
 JOIN reps rp ON rp.rn = f.rep_no
 CROSS JOIN purposes p
--- ids follow booking calendar
 ORDER BY f.g;
 
 ALTER TABLE reservations ENABLE TRIGGER USER;
 
--- rebuild usage summary if triggers already installed
 DO $$ BEGIN
   IF to_regclass('room_usage_daily') IS NOT NULL THEN
     TRUNCATE room_usage_daily;
@@ -184,12 +157,10 @@ END $$;
 
 COMMIT;
 
--- refresh planner statistics new rows
 ANALYZE sections;
 ANALYZE users;
 ANALYZE reservations;
 
--- last statement quick summary load
 SELECT count(*) AS reservations_loaded,
        pg_size_pretty(pg_total_relation_size('reservations')) AS table_size
 FROM reservations;

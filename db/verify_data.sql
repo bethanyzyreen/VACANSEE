@@ -1,6 +1,4 @@
--- million row verification checks
 
--- one table every check
 SELECT 'total reservations' AS check, count(*)::text AS result FROM reservations
 UNION ALL SELECT 'table + index size',
        pg_size_pretty(pg_total_relation_size('reservations'))
@@ -24,17 +22,14 @@ UNION ALL SELECT 'overlapping active bookings, last 30 days + future (must be 0)
        WHERE a.status IN ('pending','approved') AND b.status IN ('pending','approved')
          AND a.reservation_date >= CURRENT_DATE - 30;
 
--- reservation status distribution
 SELECT status, count(*) AS rows,
        round(100.0 * count(*) / sum(count(*)) OVER (), 1) AS pct
 FROM reservations GROUP BY status ORDER BY rows DESC;
 
--- rows grouped year
 SELECT extract(year FROM reservation_date)::int AS year, count(*) AS rows,
        min(reservation_date) AS first_day, max(reservation_date) AS last_day
 FROM reservations GROUP BY 1 ORDER BY 1;
 
--- ten random joined rows
 SELECT r.reservation_id, r.user_id, sec.name AS section, c.code AS room,
        r.reservation_date, r.start_time, r.end_time, r.subject, r.status
 FROM reservations r

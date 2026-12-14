@@ -30,7 +30,6 @@ BEGIN
     RAISE EXCEPTION 'Create the indexes first (run indexes.sql), then run the "after" benchmark.';
   END IF;
 
--- sample values database
   SELECT user_id    INTO v_user    FROM users WHERE role = 'class_rep' ORDER BY user_id OFFSET 12 LIMIT 1;
   SELECT section_id INTO v_section FROM users WHERE user_id = v_user;
   SELECT classroom_id INTO v_room  FROM classrooms ORDER BY classroom_id OFFSET 4 LIMIT 1;
@@ -65,7 +64,6 @@ BEGIN
   n := array_length(v_tests, 1);
 
   FOR i IN 1..n LOOP
--- warm up database
     EXECUTE 'SELECT count(t::text) FROM (' || v_tests[i][2] || ') AS t' INTO v_rows;
 
     v_total := 0;
@@ -82,7 +80,6 @@ BEGIN
   RAISE NOTICE 'Benchmark "%" finished: % tests, % timed runs each.', p_label, n, p_runs;
 END $$;
 
--- before after comparison
 CREATE OR REPLACE VIEW index_benchmark_comparison AS
 SELECT test,
        max(avg_ms) FILTER (WHERE label = 'before')                       AS before_ms,

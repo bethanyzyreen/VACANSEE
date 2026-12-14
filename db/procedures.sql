@@ -1,13 +1,9 @@
--- stored procedures every insert update
--- after functions sql then roles
 
 SET client_encoding = 'UTF8';
 BEGIN;
 
--- normalize php password hashes
 UPDATE users SET password_hash = '$2a$' || substr(password_hash, 5) WHERE password_hash LIKE '$2y$%';
 
--- verify signed in caller
 CREATE OR REPLACE FUNCTION fn_check_user(p_user_id text, p_role text DEFAULT NULL) RETURNS int
 LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = public, pg_temp AS $$
 DECLARE
@@ -24,7 +20,6 @@ BEGIN
   RETURN v_section;
 END $$;
 
--- notify section officers
 CREATE OR REPLACE PROCEDURE sp_notify_section(IN p_section_id int, IN p_message text)
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $$
 BEGIN
@@ -33,7 +28,6 @@ BEGIN
   WHERE section_id = p_section_id OR role = 'admin';
 END $$;
 
--- accounts database logic
 CREATE OR REPLACE PROCEDURE sp_change_password(IN p_user_id text, IN p_hash text)
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $$
 BEGIN
@@ -47,7 +41,6 @@ BEGIN
   INSERT INTO activity_logs (user_id, action) VALUES (p_user_id, 'Changed account password');
 END $$;
 
--- reservations database logic
 CREATE OR REPLACE PROCEDURE sp_create_reservation(
   IN p_user_id text, IN p_room_code text, IN p_date date, IN p_start time, IN p_end time,
   IN p_subject text, IN p_purpose text)
@@ -92,7 +85,6 @@ BEGIN
   SELECT user_id, left(v_name || ' reserved ' || v_when || ' (' || p_subject || ').', 255) FROM users
   WHERE user_id <> p_user_id AND (role = 'admin' OR (section_id = v_section AND role = 'class_president'));
 EXCEPTION
--- two people booking same slot
   WHEN exclusion_violation THEN
     RAISE EXCEPTION 'Someone just reserved this room at that time' USING ERRCODE = 'exclusion_violation';
 END $$;
@@ -131,7 +123,6 @@ BEGIN
     || to_char(v_res.reservation_date, 'Mon FMDD, YYYY') || ', ' || fmt_slot(v_res.start_time, v_res.end_time) || ').';
 END $$;
 
--- real delete past closed reservations
 CREATE OR REPLACE PROCEDURE sp_delete_reservation(IN p_reservation_id int, IN p_admin text)
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $$
 BEGIN
@@ -147,7 +138,6 @@ BEGIN
   INSERT INTO activity_logs (user_id, action) VALUES (p_admin, 'Deleted reservation #' || p_reservation_id);
 END $$;
 
--- cancellation reports database
 CREATE OR REPLACE PROCEDURE sp_submit_cancellation_report(
   IN p_schedule_id int, IN p_user_id text, IN p_date date, IN p_reason text,
   INOUT p_result text DEFAULT NULL)
@@ -221,7 +211,6 @@ BEGIN
   p_result := 'Report for ' || v_what || ' was ' || p_decision || '.';
 END $$;
 
--- close reports that were not
 CREATE OR REPLACE PROCEDURE sp_expire_cancellation_reports()
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $$
 BEGIN
@@ -238,8 +227,6 @@ BEGIN
   JOIN users u ON u.user_id = e.user_id OR (u.section_id = e.section_id AND u.role = 'class_president');
 END $$;
 
--- class schedules database
--- id 0 adds class any
 CREATE OR REPLACE PROCEDURE sp_save_class_schedule(
   IN p_schedule_id int, IN p_president text, IN p_room_code text, IN p_day int, IN p_start time,
   IN p_end time, IN p_subject text, IN p_instructor text, IN p_semester text, INOUT p_result int DEFAULT NULL)
@@ -288,7 +275,6 @@ BEGIN
     WHERE schedule_id = p_schedule_id;
     p_result := p_schedule_id;
 
--- list what changed concat ws
     v_message := 'Updated class ' || p_subject || ' | ' || concat_ws('; ',
       CASE WHEN v_old.subject <> p_subject THEN 'Subject: ' || v_old.subject || ' → ' || p_subject END,
       CASE WHEN v_old.code <> p_room_code THEN 'Room: ' || v_old.code || ' → ' || p_room_code END,
@@ -300,13 +286,11 @@ BEGIN
   END IF;
 
   INSERT INTO activity_logs (user_id, action) VALUES (p_president, left(v_message || ' of ' || v_name, 255));
--- notifications page looks words class
   CALL sp_notify_section(v_section, v_name || ' class '
     || CASE WHEN p_schedule_id = 0 THEN 'added: ' ELSE 'updated: ' END
     || regexp_replace(v_message, '^(Added|Updated) class ', ''));
 END $$;
 
--- soft delete row stays history
 CREATE OR REPLACE PROCEDURE sp_delete_class_schedule(IN p_schedule_id int, IN p_president text)
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $$
 DECLARE
@@ -335,7 +319,6 @@ BEGIN
   CALL sp_notify_section(v_section, v_name || ' class removed from the schedule: ' || v_what);
 END $$;
 
--- president adds one class returns
 CREATE OR REPLACE PROCEDURE sp_add_my_class_schedule(
   IN p_president text, IN p_room_code text, IN p_semester text, IN p_day int, IN p_start time,
   IN p_end time, IN p_subject text, IN p_instructor text, INOUT p_result text DEFAULT NULL)
@@ -359,12 +342,10 @@ BEGIN
   VALUES (v_room, v_section, p_semester, p_day, p_start, p_end, trim(p_subject), p_instructor);
   p_result := '';
 EXCEPTION
--- raise exception overlap trigger
   WHEN raise_exception THEN p_result := SQLERRM;
   WHEN check_violation OR not_null_violation THEN p_result := 'Could not save this class';
 END $$;
 
--- log announce finished multi class
 CREATE OR REPLACE PROCEDURE sp_record_schedule_upload(IN p_president text, IN p_saved int)
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $$
 DECLARE
@@ -399,7 +380,6 @@ EXCEPTION
     RAISE EXCEPTION 'Room code must look like NB-101, MB-101 or CL-201';
 END $$;
 
--- seeding database logic
 CREATE OR REPLACE PROCEDURE sp_add_section(IN p_name text)
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $$
 BEGIN

@@ -1,11 +1,7 @@
--- stored functions retrieval search calculation
--- order schema updated triggers indexes
--- security definer grants access
 
 SET client_encoding = 'UTF8';
 BEGIN;
 
--- remove old routines replaced fn
 DROP ROUTINE IF EXISTS
   manila_now, login_account, verify_password, get_account, get_classrooms, get_sections,
   get_unscheduled_rooms, get_room_overview, get_room_busy_slots, get_room_slot_details,
@@ -20,15 +16,12 @@ DROP ROUTINE IF EXISTS
   add_my_class_schedule, record_schedule_upload, add_section, submit_cancellation_report,
   add_classroom, delete_reservation, purge_old_notifications, mark_notifications_read;
 
--- indexes search report functions
 CREATE INDEX IF NOT EXISTS idx_res_date_id ON reservations (reservation_date DESC, reservation_id DESC);
 CREATE INDEX IF NOT EXISTS idx_usage_date ON room_usage_daily (usage_date, classroom_id);
 
--- current philippine time
 CREATE OR REPLACE FUNCTION fn_now() RETURNS timestamp
 LANGUAGE sql STABLE AS $$ SELECT now() AT TIME ZONE 'Asia/Manila' $$;
 
--- accounts database logic
 CREATE OR REPLACE FUNCTION fn_login(p_user_id text, p_password text)
 RETURNS TABLE (user_id varchar, role varchar, must_change_password boolean)
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_temp AS $$
@@ -57,14 +50,12 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_temp AS $$
   WHERE n.user_id = p_user_id ORDER BY n.created_at DESC LIMIT 50
 $$;
 
--- rooms database logic
 CREATE OR REPLACE FUNCTION fn_classrooms()
 RETURNS TABLE (classroom_id int, code varchar, building_name varchar, floor smallint)
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_temp AS $$
   SELECT c.classroom_id, c.code, c.building_name, c.floor FROM classrooms c ORDER BY c.code
 $$;
 
--- status every room one hour
 CREATE OR REPLACE FUNCTION fn_room_overview(p_date date, p_time time)
 RETURNS TABLE (code varchar, floor smallint, status text, ends_at time, who varchar, next_start time)
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_temp AS $$
@@ -106,7 +97,6 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_temp AS $$
   ORDER BY 1, 2
 $$;
 
--- what happening one room during
 CREATE OR REPLACE FUNCTION fn_room_slot_details(p_code text, p_date date, p_start time, p_end time)
 RETURNS TABLE (status text, subject varchar, who varchar, class_start time, class_end time,
                res_subject varchar, res_who varchar)
@@ -147,7 +137,6 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_temp AS $$
                  WHERE c.code LIKE p_prefix || '-%' OR lower(c.building_name) = lower(p_name))
 $$;
 
--- schedules database logic
 CREATE OR REPLACE FUNCTION fn_section_schedule(p_user_id text)
 RETURNS TABLE (schedule_id int, subject varchar, instructor varchar, semester varchar,
                day_of_week smallint, start_time time, end_time time, code varchar)
@@ -160,7 +149,6 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_temp AS $$
   ORDER BY s.semester, s.day_of_week, s.start_time
 $$;
 
--- classes rep s section one
 CREATE OR REPLACE FUNCTION fn_class_day_schedule(p_user_id text, p_date date)
 RETURNS TABLE (schedule_id int, subject varchar, instructor varchar, start_time time,
                end_time time, code varchar, report varchar)
@@ -197,7 +185,6 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_temp AS $$
   ORDER BY s.start_time
 $$;
 
--- section s subjects every subject
 CREATE OR REPLACE FUNCTION fn_subject_options(p_user_id text)
 RETURNS TABLE (subject varchar)
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_temp AS $$
@@ -222,7 +209,6 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_temp AS $$
   WHERE s.is_active AND s.instructor <> '' ORDER BY 1
 $$;
 
--- requests reports database
 CREATE OR REPLACE FUNCTION fn_my_requests(p_user_id text)
 RETURNS TABLE (request_id int, code varchar, d date, start_time time, end_time time,
                type text, status text, created_at timestamp)
@@ -254,13 +240,11 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_temp AS $$
   ORDER BY cr.class_date, s.start_time
 $$;
 
--- admin database logic
 CREATE OR REPLACE FUNCTION fn_sections() RETURNS TABLE (section_id int, name varchar)
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_temp AS $$
   SELECT s.section_id, s.name FROM sections s ORDER BY s.name
 $$;
 
--- rooms no active class used
 CREATE OR REPLACE FUNCTION fn_unscheduled_rooms() RETURNS TABLE (classroom_id int, code varchar)
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_temp AS $$
   SELECT c.classroom_id, c.code FROM classrooms c
@@ -303,7 +287,6 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_temp AS $$
   WHERE s.is_active ORDER BY c.code, s.day_of_week, s.start_time
 $$;
 
--- search filter reservations one page
 CREATE OR REPLACE FUNCTION fn_search_reservations(
   p_search text, p_status text, p_section_id int, p_from date, p_to date, p_limit int, p_offset int)
 RETURNS TABLE (reservation_id int, code varchar, section varchar, reservation_date date,
@@ -329,7 +312,6 @@ BEGIN
   LIMIT p_limit OFFSET p_offset;
 END $$;
 
--- report reservation totals hours per
 CREATE OR REPLACE FUNCTION fn_reservation_summary(p_from date, p_to date)
 RETURNS TABLE (section varchar, total bigint, approved bigint, pending bigint,
                rejected bigint, cancelled bigint, total_hours numeric)
@@ -345,7 +327,6 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_temp AS $$
   GROUP BY sec.name ORDER BY count(*) DESC, sec.name
 $$;
 
--- report room usage percent 14
 CREATE OR REPLACE FUNCTION fn_room_utilization(p_from date, p_to date)
 RETURNS TABLE (code varchar, building_name varchar, bookings bigint, booked_hours numeric, utilization_pct numeric)
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_temp AS $$

@@ -1,4 +1,3 @@
--- room availability dashboard partial covering
 CREATE INDEX IF NOT EXISTS idx_res_date_room_active
   ON reservations (reservation_date, classroom_id, start_time)
   INCLUDE (end_time, status)

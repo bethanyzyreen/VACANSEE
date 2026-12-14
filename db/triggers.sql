@@ -1,20 +1,15 @@
--- database trigger definitions
 
 SET client_encoding = 'UTF8';
 BEGIN;
 
--- stop writes during rebuild
 LOCK TABLE reservations IN SHARE ROW EXCLUSIVE MODE;
 
--- tables used triggers
 CREATE TABLE IF NOT EXISTS audit_log (
   audit_id    BIGSERIAL PRIMARY KEY,
   table_name  TEXT        NOT NULL,
   operation   TEXT        NOT NULL CHECK (operation IN ('INSERT','UPDATE','DELETE')),
   record_id   TEXT        NOT NULL,
--- changed columns updates
   old_data    JSONB,
--- complete data inserts
   new_data    JSONB,
   changed_by  TEXT        NOT NULL,
   changed_at  TIMESTAMPTZ NOT NULL DEFAULT clock_timestamp()
@@ -29,7 +24,6 @@ CREATE TABLE IF NOT EXISTS room_usage_daily (
   PRIMARY KEY (classroom_id, usage_date)
 );
 
--- reservation validation trigger
 CREATE OR REPLACE FUNCTION trg_reservations_validate() RETURNS trigger
 LANGUAGE plpgsql AS $$
 DECLARE
@@ -52,7 +46,6 @@ BEGIN
         USING ERRCODE = 'check_violation';
     END IF;
 
--- handle reservation updates
   ELSE
     IF OLD.status IN ('cancelled','rejected') AND NEW.status IS DISTINCT FROM OLD.status THEN
       RAISE EXCEPTION 'A % reservation cannot be reopened', OLD.status
@@ -73,7 +66,6 @@ CREATE TRIGGER trg_reservations_validate
 BEFORE INSERT OR UPDATE ON reservations
 FOR EACH ROW EXECUTE FUNCTION trg_reservations_validate();
 
--- reservation audit trigger
 CREATE OR REPLACE FUNCTION trg_audit_row() RETURNS trigger
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $$
 DECLARE
@@ -87,17 +79,14 @@ BEGIN
     VALUES (TG_TABLE_NAME, TG_OP, v_new ->> TG_ARGV[0], v_new, v_actor);
 
   ELSIF TG_OP = 'UPDATE' THEN
--- skip unchanged records
     IF NEW IS NOT DISTINCT FROM OLD THEN RETURN NULL; END IF;
     SELECT jsonb_object_agg(n.key, n.value), jsonb_object_agg(n.key, to_jsonb(OLD) -> n.key)
     INTO v_new, v_old
     FROM jsonb_each(to_jsonb(NEW)) n
--- changed columns database
     WHERE to_jsonb(OLD) -> n.key IS DISTINCT FROM n.value;
     INSERT INTO audit_log (table_name, operation, record_id, old_data, new_data, changed_by)
     VALUES (TG_TABLE_NAME, TG_OP, to_jsonb(NEW) ->> TG_ARGV[0], v_old, v_new, v_actor);
 
--- handle deleted records
   ELSE
     v_old := to_jsonb(OLD);
     INSERT INTO audit_log (table_name, operation, record_id, old_data, changed_by)
@@ -121,7 +110,6 @@ CREATE TRIGGER trg_reports_audit
 AFTER INSERT OR UPDATE OR DELETE ON cancellation_reports
 FOR EACH ROW EXECUTE FUNCTION trg_audit_row('report_id');
 
--- usage calculation trigger
 CREATE OR REPLACE FUNCTION trg_reservations_usage() RETURNS trigger
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $$
 BEGIN
@@ -151,7 +139,6 @@ AFTER INSERT OR DELETE OR UPDATE OF status, classroom_id, reservation_date, star
 ON reservations
 FOR EACH ROW EXECUTE FUNCTION trg_reservations_usage();
 
--- rebuild existing usage summary
 TRUNCATE room_usage_daily;
 INSERT INTO room_usage_daily (classroom_id, usage_date, active_bookings, booked_minutes)
 SELECT classroom_id, reservation_date, count(*),
@@ -160,7 +147,6 @@ FROM reservations
 WHERE status IN ('pending','approved')
 GROUP BY classroom_id, reservation_date;
 
--- control audit table access
 REVOKE ALL ON audit_log, room_usage_daily FROM PUBLIC;
 DO $$ BEGIN
   IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'vacansee_app') THEN

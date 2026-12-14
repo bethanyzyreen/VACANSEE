@@ -1,13 +1,10 @@
--- trigger demonstration script
 DO $demo$
 DECLARE
   v_id  int;
   v_res text;
   r     record;
 BEGIN
--- create isolated subtransaction
   BEGIN
--- who audit log credits
     PERFORM set_config('vacansee.user_id', 'REP-0301-ST-0', true);
 
     RAISE NOTICE '';
@@ -80,10 +77,8 @@ BEGIN
       RAISE NOTICE '#% % % record % by %', r.audit_id, r.operation, r.table_name, r.record_id, r.changed_by;
     END LOOP;
 
--- undo everything done above
     RAISE EXCEPTION 'demo_rollback';
   EXCEPTION WHEN raise_exception THEN
--- real error do hide
     IF SQLERRM <> 'demo_rollback' THEN RAISE; END IF;
     RAISE NOTICE '';
     RAISE NOTICE 'Demo finished. All demo changes were rolled back.';

@@ -16,6 +16,7 @@ $request_statuses = [
 
 $uid = $_SESSION['user_id'];
 $notice = $_SESSION['request_notice'] ?? "";
+$notice_failed = false;
 unset($_SESSION['request_notice']);
 
 executeQuery("CALL sp_expire_cancellation_reports()");
@@ -27,13 +28,17 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') == 'POST' && isset($_POST['withdraw_id'])
   )->fetchColumn();
   if ($result) {
     $notice = $result;
+  } else {
+    $notice = "This reservation can no longer be withdrawn.";
+    $notice_failed = true;
   }
 }
 
 $requests = [];
 foreach (executeQuery("SELECT * FROM fn_my_requests(?)", [$uid]) as $r) {
   $reservation = $r['type'] == 'Reservation';
-  $upcoming = strtotime($r['d'] . ' ' . $r['start_time']) > time();
+  $starts_at = strtotime($r['d'] . ' ' . $r['start_time']);
+  $upcoming = $starts_at > time();
   $requests[] = [
     'id' => $r['request_id'],
     'room' => str_replace('-', ' ', $r['code']),
@@ -42,6 +47,7 @@ foreach (executeQuery("SELECT * FROM fn_my_requests(?)", [$uid]) as $r) {
     'type' => $r['type'],
     'status' => $reservation && $r['status'] == 'cancelled' ? 'withdrawn' : $r['status'],
     'can_withdraw' => $reservation && $upcoming && in_array($r['status'], ['pending', 'approved']),
+    'starts_at' => $starts_at,
     'created' => $r['created_at'],
   ];
 }
@@ -66,8 +72,8 @@ include __DIR__ . "/../shared/layout/head.php";
       </div>
 
       <?php if ($notice != "") { ?>
-        <div class="alert alert-success d-flex align-items-center gap-2 py-2 mb-3" role="alert">
-          <i data-lucide="circle-check-big" width="20" height="20"></i>
+        <div class="alert <?php echo $notice_failed ? 'alert-danger' : 'alert-success' ?> d-flex align-items-center gap-2 py-2 mb-3" role="alert">
+          <i data-lucide="<?php echo $notice_failed ? 'circle-x' : 'circle-check-big' ?>" width="20" height="20"></i>
           <div><?php echo htmlspecialchars($notice) ?></div>
         </div>
       <?php } ?>
@@ -103,7 +109,7 @@ include __DIR__ . "/../shared/layout/head.php";
               </div>
               <div class="col-12 col-lg-2">
                 <?php if ($req['can_withdraw']) { ?>
-                  <form method="post" class="m-0">
+                  <form method="post" class="m-0" data-expires="<?php echo (int) $req['starts_at'] * 1000 ?>">
                     <input type="hidden" name="withdraw_id" value="<?php echo (int) $req['id'] ?>"> <button type="submit"
                       class="btn btn-withdraw fw-semibold w-100 d-inline-flex align-items-center justify-content-center gap-2">
                       <i data-lucide="x" width="16" height="16"></i>Withdraw
@@ -119,6 +125,26 @@ include __DIR__ . "/../shared/layout/head.php";
   </div>
 
   <?php include __DIR__ . "/../shared/layout/scripts.php"; ?>
+  <script>
+    // remove each Withdraw button as soon as its reservation start time passes,
+    // even if the page was opened earlier (uses the server clock, not the device clock)
+    (function() {
+      var offset = <?php echo time() * 1000 ?> - Date.now();
+      var forms = document.querySelectorAll("form[data-expires]");
+
+      function removeExpired() {
+        var now = Date.now() + offset;
+        for (var i = 0; i < forms.length; i++) {
+          if (forms[i].parentNode && now >= Number(forms[i].dataset.expires)) {
+            forms[i].remove();
+          }
+        }
+      }
+
+      removeExpired();
+      setInterval(removeExpired, 1000);
+    })();
+  </script>
 </body>
 
 </html>

@@ -5,10 +5,9 @@ if (session_status() === PHP_SESSION_NONE) {
 
 $host = 'localhost';
 $port = 5432;
-$dbname = 'VACANSEE2';
-// use restricted login role
+$dbname = 'diba';
 $user = 'postgres';
-$password = '111322';
+$password = '1313Hozier';
 
 try {
     $pdo = new PDO(
@@ -21,10 +20,8 @@ try {
         ]
     );
 
-    // switch to signed in role
     $db_roles = ['class_rep' => 'vacansee_rep', 'class_president' => 'vacansee_president', 'admin' => 'vacansee_admin'];
     $pdo->exec('SET ROLE ' . ($db_roles[$_SESSION['role'] ?? ''] ?? 'vacansee_viewer'));
-    // set user for audit logging
     $pdo->prepare("SELECT set_config('vacansee.user_id', ?, false)")->execute([$_SESSION['user_id'] ?? '']);
 } catch (PDOException $e) {
     die('Connection failed: ' . htmlspecialchars($e->getMessage()));
@@ -43,7 +40,6 @@ function executeQuery(string $query, array $params = [])
     }
 }
 
-// execute procedure and fetch output
 function executeProcedure(string $query, array $params = [])
 {
     global $pdo;
