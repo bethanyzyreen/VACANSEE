@@ -17,7 +17,7 @@ if (isset($_SESSION['user_id'])) {
   foreach ($stmt as $n) {
     $msg = $n['message'];
     $st = 'reserved';
-    if (stripos($msg, 'withdrew') !== false) {
+    if (stripos($msg, 'withdraw') !== false) {
       $st = 'withdrawn';
     } elseif (stripos($msg, 'was confirmed') !== false) {
       $st = 'confirmed';

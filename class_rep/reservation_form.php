@@ -83,18 +83,20 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') == 'POST') {
   if ($error == "") {
     $day = date('Y-m-d', strtotime($date_value));
     try {
-        $pdo->prepare("CALL create_reservation(?, ?, ?::date, ?::time, ?::time, ?, ?)")
-          ->execute([$_SESSION['user_id'], str_replace(' ', '-', $room_code), $day, date('H:i', $start_ts), date('H:i', $end_ts), $subject, $purpose]);
+      $pdo->prepare("CALL create_reservation(?, ?, ?::date, ?::time, ?::time, ?, ?)")
+        ->execute([$_SESSION['user_id'], str_replace(' ', '-', $room_code), $day, date('H:i', $start_ts), date('H:i', $end_ts), $subject, $purpose]);
 
-        header("Location: reservation_confirmed.php?" . http_build_query([
-          'room' => $room_code,
-          'date' => $date_value,
-          'start_time' => $start_time,
-          'end_time' => $end_time,
-        ]));
-        exit;
-      } catch (PDOException $e) {
-        $error = "Someone just reserved this room at that time. Please pick another slot.";
+      header("Location: reservation_confirmed.php?" . http_build_query([
+        'room' => $room_code,
+        'date' => $date_value,
+        'start_time' => $start_time,
+        'end_time' => $end_time,
+      ]));
+      exit;
+    } catch (PDOException $e) {
+      $error = $e->getCode() == '23P01'
+        ? "Someone just reserved this room at that time. Please pick another slot."
+        : "Reservation failed: " . $e->getMessage();
     }
   }
 }
@@ -108,7 +110,7 @@ include __DIR__ . "/../shared/layout/head.php";
     <?php render_sidebar($buildings, $rooms, $building, $user); ?>
 
     <main class="flex-grow-1 d-flex flex-column justify-content-center px-4 px-lg-5 py-4">
-      <a href="rooms/room_details.php?room=<?php echo urlencode($room_code) ?>"
+      <a data-room-link href="rooms/room_details.php?<?php echo htmlspecialchars(http_build_query(['room' => $room_code, 'date' => date('Y-m-d', strtotime($date_value) ?: time())])) ?>"
         class="d-inline-flex align-items-center gap-2 text-decoration-none fw-semibold small mb-2">
         <i data-lucide="arrow-left" width="16" height="16"></i>Back to Room <?php echo htmlspecialchars($room_code) ?>
       </a>
@@ -184,7 +186,7 @@ include __DIR__ . "/../shared/layout/head.php";
 
           <div id="conflict-status" class="mt-2 pt-1 small fw-semibold" role="status"></div>
 
-        <h2 class="fs-5 fw-bold text-brand mt-4 mb-3">Class details</h2>
+          <h2 class="fs-5 fw-bold text-brand mt-4 mb-3">Class details</h2>
 
           <div class="row g-3">
             <div class="col-md-6">
@@ -223,7 +225,7 @@ include __DIR__ . "/../shared/layout/head.php";
           <hr class="my-3">
 
           <div class="d-flex justify-content-end gap-3">
-            <a href="rooms/room_details.php?room=<?php echo urlencode($room_code) ?>"
+            <a data-room-link href="rooms/room_details.php?<?php echo htmlspecialchars(http_build_query(['room' => $room_code, 'date' => date('Y-m-d', strtotime($date_value) ?: time())])) ?>"
               class="btn btn-outline-brand fw-semibold px-4 d-inline-flex align-items-center justify-content-center gap-2">
               <i data-lucide="x" width="18" height="18"></i>Cancel
             </a>
@@ -313,61 +315,69 @@ include __DIR__ . "/../shared/layout/head.php";
     });
 
     function setupTimeField(input) {
-    input.addEventListener("focus", function() {
-      var t24 = to24Hour(this.value);
-      this.type = "time";
-      if (t24) {
-        this.value = t24;
-      }
-    });
-    input.addEventListener("blur", function() {
-      var t12 = to12Hour(this.value);
-      this.type = "text";
-      if (t12) {
-        this.value = t12;
-      }
-    });
-  }
-
-  setupTimeField(document.getElementById("start-time-input"));
-  setupTimeField(document.getElementById("end-time-input"));
-
-  var conflictStatus = document.getElementById("conflict-status");
-  var checkNumber = 0;
-
-  function showStatus(text, style) {
-    conflictStatus.textContent = text;
-    conflictStatus.className = "mt-2 pt-1 small fw-semibold " + style;
-  }
-
-  function checkSlot() {
-    var number = ++checkNumber;
-    var params = new URLSearchParams({
-      check: 1,
-      room: document.getElementById("room-input").value,
-      date: dateInput.value,
-      start_time: document.getElementById("start-time-input").value,
-      end_time: document.getElementById("end-time-input").value
-    });
-    showStatus("Checking availability...", "text-muted");
-    fetch(location.pathname + "?" + params)
-      .then(function(response) {
-        return response.json();
-      })
-      .then(function(data) {
-        if (number !== checkNumber) return;
-        showStatus(data.problem || "Room is available at this time", data.problem ? "text-danger" : "text-success");
-      })
-      .catch(function() {
-        if (number === checkNumber) showStatus("Could not check now. It will be checked when you submit.", "text-muted");
+      input.addEventListener("focus", function() {
+        var t24 = to24Hour(this.value);
+        this.type = "time";
+        if (t24) {
+          this.value = t24;
+        }
       });
-  }
+      input.addEventListener("blur", function() {
+        var t12 = to12Hour(this.value);
+        this.type = "text";
+        if (t12) {
+          this.value = t12;
+        }
+      });
+    }
 
-  ["room-input", "date-input", "start-time-input", "end-time-input"].forEach(function(id) {
-    document.getElementById(id).addEventListener("change", checkSlot);
-  });
-  checkSlot();
-</script>
+    setupTimeField(document.getElementById("start-time-input"));
+    setupTimeField(document.getElementById("end-time-input"));
+
+    var conflictStatus = document.getElementById("conflict-status");
+    var checkNumber = 0;
+
+    function showStatus(text, style) {
+      conflictStatus.textContent = text;
+      conflictStatus.className = "mt-2 pt-1 small fw-semibold " + style;
+    }
+
+    function checkSlot() {
+      var room = document.getElementById("room-input").value;
+      var iso = toIsoDate(dateInput.value);
+      document.querySelectorAll("[data-room-link]").forEach(function(link) {
+        link.href = "rooms/room_details.php?" + new URLSearchParams({
+          room: room,
+          date: iso
+        });
+      });
+      var number = ++checkNumber;
+      var params = new URLSearchParams({
+        check: 1,
+        room: document.getElementById("room-input").value,
+        date: dateInput.value,
+        start_time: document.getElementById("start-time-input").value,
+        end_time: document.getElementById("end-time-input").value
+      });
+      showStatus("Checking availability...", "text-muted");
+      fetch(location.pathname + "?" + params)
+        .then(function(response) {
+          return response.json();
+        })
+        .then(function(data) {
+          if (number !== checkNumber) return;
+          showStatus(data.problem || "Room is available at this time", data.problem ? "text-danger" : "text-success");
+        })
+        .catch(function() {
+          if (number === checkNumber) showStatus("Could not check now. It will be checked when you submit.", "text-muted");
+        });
+    }
+
+    ["room-input", "date-input", "start-time-input", "end-time-input"].forEach(function(id) {
+      document.getElementById(id).addEventListener("change", checkSlot);
+    });
+    checkSlot();
+  </script>
 </body>
 
 </html>

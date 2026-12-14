@@ -72,11 +72,16 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') == 'POST') {
           WHERE user_id <> ? AND section_id = ? AND role = 'class_president'")
           ->execute([mb_substr("$section sent a cancellation report for $when. Please confirm or reject it before the class starts.", 0, 255), $_SESSION['user_id'], $me['section_id']]);
         $pdo->commit();
+        $_SESSION['request_notice'] = "Report sent to your class president for $when.";
         header("Location: my_requests.php");
         exit;
       } catch (PDOException $e) {
-        $pdo->rollBack();
-        $error = "A report for this class on that date already exists.";
+        if ($pdo->inTransaction()) {
+          $pdo->rollBack();
+        }
+        $error = $e->getCode() == '23505'
+          ? "A report for this class on that date already exists."
+          : "Could not send the report. Please try again.";
       }
     }
   }
@@ -91,7 +96,7 @@ include __DIR__ . "/../shared/layout/head.php";
     <?php render_sidebar($buildings, $rooms, $building, $user); ?>
 
     <main class="flex-grow-1 d-flex flex-column justify-content-center px-4 px-lg-5 pt-2 pb-4 pt-lg-4">
-      <a href="rooms/room_details.php?room=<?php echo urlencode($room_code) ?>"
+      <a data-room-link href="rooms/room_details.php?<?php echo htmlspecialchars(http_build_query(['room' => $room_code, 'date' => date('Y-m-d', strtotime($date_value) ?: time())])) ?>"
         class="d-inline-flex align-items-center gap-2 text-decoration-none fw-semibold small mb-2">
         <i data-lucide="arrow-left" width="16" height="16"></i>Back to Room <?php echo htmlspecialchars($room_code) ?>
       </a>
@@ -180,27 +185,40 @@ include __DIR__ . "/../shared/layout/head.php";
             <div class="col-12">
               <label for="reason-input" class="form-label fw-semibold mb-1">Reason</label>
               <textarea id="reason-input" name="reason" class="form-control reason-box" rows="6"
-                placeholder="Briefly explain why the class is cancelled" required>            </div>
-          </div>
+                placeholder="Briefly explain why the class is cancelled" required><?php echo htmlspecialchars($reason) ?></textarea>
+            </div>
 
-          <hr class="my-3">
+            <hr class="my-3">
 
-          <div class="d-flex justify-content-end gap-3">
-            <a href="rooms/room_details.php?room=<?php echo urlencode($room_code) ?>"
-              class="btn btn-outline-brand fw-semibold px-4 d-inline-flex align-items-center justify-content-center gap-2">
-              <i data-lucide="x" width="18" height="18"></i>Cancel
-            </a>
-            <button type="submit"
-              class="btn btn-brand text-white fw-semibold px-4 d-inline-flex align-items-center justify-content-center gap-2">
-              <i data-lucide="send" width="18" height="18"></i>Submit report
-            </button>
+            <div class="d-flex justify-content-end gap-3">
+              <a data-room-link href="rooms/room_details.php?<?php echo htmlspecialchars(http_build_query(['room' => $room_code, 'date' => date('Y-m-d', strtotime($date_value) ?: time())])) ?>" class="btn btn-outline-brand fw-semibold px-4 d-inline-flex align-items-center justify-content-center gap-2">
+                <i data-lucide="x" width="18" height="18"></i>Cancel
+              </a>
+              <button type="submit"
+                class="btn btn-brand text-white fw-semibold px-4 d-inline-flex align-items-center justify-content-center gap-2">
+                <i data-lucide="send" width="18" height="18"></i>Submit report
+              </button>
+            </div>
           </div>
-        </div>
       </form>
     </main>
   </div>
 
   <?php include __DIR__ . "/../shared/layout/scripts.php"; ?>
+  <script>
+    function updateRoomLinks() {
+      var params = new URLSearchParams({
+        room: document.getElementById("room-input").value,
+        date: document.getElementById("date-input").value
+      });
+      document.querySelectorAll("[data-room-link]").forEach(function(link) {
+        link.href = "rooms/room_details.php?" + params;
+      });
+    }
+    ["room-input", "date-input"].forEach(function(id) {
+      document.getElementById(id).addEventListener("change", updateRoomLinks);
+    });
+  </script>
 </body>
 
 </html>

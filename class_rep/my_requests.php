@@ -11,17 +11,23 @@ $request_statuses = [
   'withdrawn' => ['label' => 'Withdrawn', 'icon' => 'circle-x', 'class' => 'status-unavailable'],
   'pending' => ['label' => 'Pending', 'icon' => 'hourglass', 'class' => 'status-pending'],
   'expired' => ['label' => 'Expired', 'icon' => 'clock', 'class' => 'status-unavailable'],
+
 ];
 
 $uid = $_SESSION['user_id'];
 $notice = $_SESSION['request_notice'] ?? "";
 unset($_SESSION['request_notice']);
 
+executeQuery("CALL expire_cancellation_reports(?::timestamp)", [date('Y-m-d H:i:s')]);
+
 if (($_SERVER['REQUEST_METHOD'] ?? '') == 'POST' && isset($_POST['withdraw_id'])) {
-  $notice = executeQuery(
+  $result = executeQuery(
     "CALL withdraw_reservation(?::int, ?, ?, ?::timestamp, NULL)",
     [(int) $_POST['withdraw_id'], $uid, $user['label'], date('Y-m-d H:i:s')]
-  )->fetchColumn() ?: "";
+  )->fetchColumn();
+  if ($result) {
+    $notice = $result;
+  }
 }
 
 $requests = [];
@@ -96,7 +102,7 @@ include __DIR__ . "/../shared/layout/head.php";
       </div>
 
       <div class="d-flex flex-column gap-3">
-        <?php foreach ($requests as $req) {
+        <?php foreach ($requests as $i => $req) {
           $st = $request_statuses[$req['status']];
         ?>
           <div class="bg-white border rounded-4 px-4 py-3">
