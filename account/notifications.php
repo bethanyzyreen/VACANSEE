@@ -52,13 +52,15 @@ include __DIR__ . "/../shared/layout/head.php";
         </div>
       </div>
 
-      <div class="px-4 mb-2 d-none d-lg-block">
-        <div class="row text-muted-brand small fw-semibold">
-          <div class="col-lg-3">Status</div>
-          <div class="col-lg-7">Message</div>
-          <div class="col-lg-2">Date</div>
+      <?php if ($notifications) { ?>
+        <div class="px-4 mb-2 d-none d-lg-block">
+          <div class="row text-muted-brand small fw-semibold">
+            <div class="col-lg-3">Status</div>
+            <div class="col-lg-7">Message</div>
+            <div class="col-lg-2">Date</div>
+          </div>
         </div>
-      </div>
+      <?php } ?>
 
       <div class="d-flex flex-column gap-3">
         <?php foreach ($notifications as $note) {
@@ -76,9 +78,19 @@ include __DIR__ . "/../shared/layout/head.php";
             </div>
           </div>
         <?php } ?>
+        <?php if (!$notifications) { ?>
+          <div class="report-empty text-center">
+            <div class="report-empty-icon rounded-circle mx-auto mb-3 d-flex align-items-center justify-content-center">
+              <i data-lucide="bell" width="30" height="30"></i>
+            </div>
+            <div class="fw-semibold mb-1">No notifications</div>
+            <div class="small text-muted-brand">Updates on your requests will show up here.</div>
+          </div>
+        <?php } ?>        
       </div>
     </main>
   </div>
+
 
   <?php include __DIR__ . "/../shared/layout/scripts.php"; ?>
 </body>

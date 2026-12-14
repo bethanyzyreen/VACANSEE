@@ -81,13 +81,15 @@ include __DIR__ . "/../shared/layout/head.php";
       <?php } ?>
 
       <div class="cancellation-report-list">
-        <div class="cancellation-report-heading d-none d-xl-grid" aria-hidden="true">
-          <div>Room</div>
-          <div>Date</div>
-          <div>Time</div>
-          <div>Section and reason</div>
-          <div>Actions</div>
-        </div>
+        <?php if ($reports) { ?>
+          <div class="cancellation-report-heading d-none d-xl-grid" aria-hidden="true">
+            <div>Room</div>
+            <div>Date</div>
+            <div>Time</div>
+            <div>Section and reason</div>
+            <div>Actions</div>
+          </div>
+        <?php } ?>
 
         <?php if ($reports) { ?>
           <?php foreach ($reports as $report) { ?>
@@ -116,7 +118,13 @@ include __DIR__ . "/../shared/layout/head.php";
             </article>
           <?php } ?>
         <?php } else { ?>
-          <div class="bg-white border rounded-4 p-4 text-center text-muted-brand">There are no cancellation reports waiting for confirmation.</div>
+          <div class="report-empty text-center">
+            <div class="report-empty-icon rounded-circle mx-auto mb-3 d-flex align-items-center justify-content-center">
+              <i data-lucide="calendar-check" width="30" height="30"></i>
+            </div>
+            <div class="fw-semibold mb-1">No pending reports</div>
+            <div class="small text-muted-brand">Reports that need your confirmation will show up here.</div>
+          </div>
         <?php } ?>
       </div>
     </main>
