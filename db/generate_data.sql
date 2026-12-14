@@ -6,9 +6,13 @@ SET work_mem = '256MB';
 -- produce reproducible generated data
 SELECT setseed(0.42);
 
--- truncate reservations restart identity
-
 BEGIN;
+
+-- truncate reservations restart identity
+TRUNCATE reservations RESTART IDENTITY;
+
+-- allow past dates during bulk load
+ALTER TABLE reservations DISABLE TRIGGER USER;
 
 -- insert demo sections
 INSERT INTO sections (name)
@@ -162,6 +166,21 @@ JOIN reps rp ON rp.rn = f.rep_no
 CROSS JOIN purposes p
 -- ids follow booking calendar
 ORDER BY f.g;
+
+ALTER TABLE reservations ENABLE TRIGGER USER;
+
+-- rebuild usage summary if triggers already installed
+DO $$ BEGIN
+  IF to_regclass('room_usage_daily') IS NOT NULL THEN
+    TRUNCATE room_usage_daily;
+    INSERT INTO room_usage_daily (classroom_id, usage_date, active_bookings, booked_minutes)
+    SELECT classroom_id, reservation_date, count(*),
+           (sum(EXTRACT(EPOCH FROM end_time - start_time)) / 60)::int
+    FROM reservations
+    WHERE status IN ('pending','approved')
+    GROUP BY classroom_id, reservation_date;
+  END IF;
+END $$;
 
 COMMIT;
 

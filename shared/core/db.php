@@ -5,10 +5,10 @@ if (session_status() === PHP_SESSION_NONE) {
 
 $host = 'localhost';
 $port = 5432;
-$dbname = 'vacansee';
+$dbname = 'VACANSEE2';
 // use restricted login role
-$user = 'vacansee_web';
-$password = 'vacansee_web_1313';
+$user = 'postgres';
+$password = '111322';
 
 try {
     $pdo = new PDO(
