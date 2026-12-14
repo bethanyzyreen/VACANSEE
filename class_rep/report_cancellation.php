@@ -65,12 +65,19 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') == 'POST') {
           ->execute([$schedule_id, $day, $_SESSION['user_id'], mb_substr($reason, 0, 255)]);
         $when = "$room_code on " . date('M j', strtotime($day)) . ", $time_value";
 
-$pdo->prepare("CALL notify_section_and_admins(?::int, ?)")
-  ->execute([$me['section_id'], mb_substr("$section sent a cancellation report for $when. Waiting for the class president to confirm or reject it before the class starts.", 0, 255)]);
-$pdo->prepare("INSERT INTO activity_logs (user_id, action) VALUES (?, ?)")
-  ->execute([$_SESSION['user_id'], mb_substr("Submitted cancellation report ($section, $when)", 0, 255)]);
-  
-          ->execute([mb_substr("$section sent a cancellation report for $when. Please confirm or reject it before the class starts.", 0, 255), $_SESSION['user_id'], $me['section_id']]);
+        $pdo->prepare("CALL notify_section_and_admins(?::int, ?)")
+          ->execute([$me['section_id'], mb_substr("$section sent a cancellation report for $when. Waiting for the class president to confirm or reject it before the class starts.", 0, 255)]);
+        $pdo->prepare("INSERT INTO activity_logs (user_id, action) VALUES (?, ?)")
+          ->execute([$_SESSION['user_id'], mb_substr("Submitted cancellation report ($section, $when)", 0, 255)]);
+
+        $when = "$room_code on " . date('M j', strtotime($day)) . ", $time_value";
+
+        $pdo->prepare("CALL notify_section_and_admins(?::int, ?)")
+          ->execute([$me['section_id'], mb_substr("$section sent a cancellation report for $when. Waiting for the class president to confirm or reject it before the class starts.", 0, 255)]);
+        $pdo->prepare("INSERT INTO activity_logs (user_id, action) VALUES (?, ?)")
+          ->execute([$_SESSION['user_id'], mb_substr("Submitted cancellation report ($section, $when)", 0, 255)]);
+
+        $pdo->commit();
         $pdo->commit();
         $_SESSION['request_notice'] = "Report sent to your class president for $when.";
         header("Location: my_requests.php");

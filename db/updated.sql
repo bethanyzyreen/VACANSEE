@@ -275,6 +275,8 @@ DECLARE
   v_id           int;
   v_verb         text;
   v_what         text;
+  v_old          record;
+  v_changes      text;
 BEGIN
   SELECT u.section_id, s.name INTO v_section, v_section_name
   FROM users u JOIN sections s ON s.section_id = u.section_id
@@ -289,6 +291,11 @@ BEGIN
     RETURNING schedule_id INTO v_id;
     v_verb := 'added';
   ELSE
+    -- Keep the old values to compare
+    SELECT cs.*, c.code INTO v_old
+    FROM class_schedules cs JOIN classrooms c ON c.classroom_id = cs.classroom_id
+    WHERE cs.schedule_id = p_schedule_id AND cs.section_id = v_section;
+
     UPDATE class_schedules
     SET classroom_id = v_room, day_of_week = p_day, start_time = p_start, end_time = p_end,
         subject = p_subject, instructor = p_instructor, semester = p_semester
@@ -299,9 +306,25 @@ BEGIN
   END IF;
 
   v_what := fmt_class(p_subject, p_room_code, p_day, p_start, p_end);
+  IF v_verb = 'updated' THEN
+    -- concat_ws skips unchanged (NULL) parts
+    v_changes := concat_ws('; ',
+      CASE WHEN v_old.subject IS DISTINCT FROM p_subject THEN 'Subject: ' || v_old.subject || ' → ' || p_subject END,
+      CASE WHEN v_old.code IS DISTINCT FROM p_room_code THEN 'Room: ' || v_old.code || ' → ' || p_room_code END,
+      CASE WHEN v_old.day_of_week IS DISTINCT FROM p_day THEN 'Day: '
+        || (ARRAY['Mon','Tue','Wed','Thu','Fri','Sat','Sun'])[v_old.day_of_week] || ' → '
+        || (ARRAY['Mon','Tue','Wed','Thu','Fri','Sat','Sun'])[p_day] END,
+      CASE WHEN v_old.start_time IS DISTINCT FROM p_start OR v_old.end_time IS DISTINCT FROM p_end
+        THEN 'Time: ' || fmt_slot(v_old.start_time, v_old.end_time) || ' → ' || fmt_slot(p_start, p_end) END,
+      CASE WHEN v_old.instructor IS DISTINCT FROM p_instructor
+        THEN 'Instructor: ' || coalesce(v_old.instructor, 'none') || ' → ' || coalesce(p_instructor, 'none') END,
+      CASE WHEN v_old.semester IS DISTINCT FROM p_semester THEN 'Semester: ' || v_old.semester || ' → ' || p_semester END);
+  END IF;
+
   INSERT INTO activity_logs (user_id, action)
-  VALUES (p_president, initcap(v_verb) || ' class ' || v_what || ' of ' || v_section_name);
-  CALL notify_section_and_admins(v_section, v_section_name || ' class ' || v_verb || ': ' || v_what);
+  VALUES (p_president, left(initcap(v_verb) || ' class ' || v_what || ' of ' || v_section_name, 255));
+  CALL notify_section_and_admins(v_section, v_section_name || ' class ' || v_verb || ': '
+    || coalesce(p_subject || ' | ' || nullif(v_changes, ''), v_what));
 
   p_result := v_id; RETURN;
 END $$;
@@ -400,25 +423,4 @@ SET password_hash = crypt('admin_1313', gen_salt('bf')),
     must_change_password = TRUE
 WHERE user_id = 'AD-001-0';
 
-
-SELECT user_id,
-       left(password_hash, 7) AS hash_type,
-       password_hash = crypt(CASE user_id
-           WHEN 'PRES-0301-ST-0' THEN 'cpres_1314'
-           WHEN 'REP-0301-ST-0'  THEN 'crep_1314'
-           WHEN 'AD-001-0'       THEN 'admin_1313'
-       END, password_hash) AS password_ok
-FROM users
-WHERE user_id IN ('PRES-0301-ST-0', 'REP-0301-ST-0', 'AD-001-0');
-
-UPDATE users
-SET password_hash = crypt(CASE user_id
-      WHEN 'REP-0201-ST-0'  THEN 'crep_0201'
-      WHEN 'PRES-0201-ST-0' THEN 'cpres_0201'
-      WHEN 'REP-0302-ST-0'  THEN 'crep_0302'
-      WHEN 'PRES-0302-ST-0' THEN 'cpres_0302'
-    END, gen_salt('bf', 10))
-WHERE user_id IN ('REP-0201-ST-0', 'PRES-0201-ST-0',
-                  'REP-0302-ST-0', 'PRES-0302-ST-0');
-                  
 COMMIT;
