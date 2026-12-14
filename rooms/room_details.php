@@ -25,7 +25,20 @@ if (
   $date = $_GET['date'];
 }
 $date_display = date('l, M j, Y', strtotime($date));
+executeQuery("CALL expire_cancellation_reports(?::timestamp)", [date('Y-m-d H:i:s')]);
 $schedule = load_room_schedule($pdo, $room_code, $date);
+
+$reports = [];
+$stmt = executeQuery("SELECT s.start_time, sec.name AS section, cr.status, cr.reason
+  FROM cancellation_reports cr
+  JOIN class_schedules s USING (schedule_id)
+  JOIN classrooms c ON c.classroom_id = s.classroom_id
+  JOIN sections sec ON sec.section_id = s.section_id
+  WHERE c.code IN (?, ?) AND cr.class_date = ?::date
+  ORDER BY cr.report_id", [$room_code, str_replace(' ', '-', $room_code), $date]);
+foreach ($stmt as $r) {
+  $reports[substr($r['start_time'], 0, 5)] = $r;
+}
 
 $title = "Room " . $room_code;
 include __DIR__ . "/../shared/layout/head.php";
@@ -65,6 +78,11 @@ include __DIR__ . "/../shared/layout/head.php";
         </div>
         <?php foreach ($schedule as $slot) {
           $st = $statuses[$slot['status']];
+          $report = $slot['class_start'] ? ($reports[date('H:i', strtotime($slot['class_start']))] ?? null) : null;
+
+          if ($report && $slot['section'] && $report['section'] != $slot['section']) {
+            $report = null;
+          }
         ?>
           <div class="room-schedule-row">
             <div class="room-schedule-time"><span class="d-lg-none room-schedule-label">Time</span><strong><?php echo htmlspecialchars($slot['label']) ?></strong></div>
@@ -87,8 +105,7 @@ include __DIR__ . "/../shared/layout/head.php";
                     class="btn btn-brand text-white fw-semibold w-100 d-inline-flex align-items-center justify-content-center gap-2">
                     <i data-lucide="calendar-plus" width="18" height="18"></i>Reserve
                   </a>
-                <?php } else if ($slot['status'] == 'unavailable' && $slot['section'] == $account['section'] && strtotime("$date $slot[class_start]") > time()) { ?>
-                  <a href="class_rep/report_cancellation.php?<?php echo http_build_query(['room' => $room_code, 'date' => $day, 'time' => slot_label($slot['class_start'], $slot['class_end'])]) ?>"
+                <?php } else if ($slot['status'] == 'unavailable' && $slot['section'] == $account['section'] && strtotime("$date $slot[class_start]") > time() && ($report['status'] ?? '') != 'pending') { ?> <a href="class_rep/report_cancellation.php?<?php echo http_build_query(['room' => $room_code, 'date' => $day, 'time' => slot_label($slot['class_start'], $slot['class_end'])]) ?>"
                     class="btn btn-outline-brand fw-semibold w-100 d-inline-flex align-items-center justify-content-center gap-2">
                     <i data-lucide="flag" width="18" height="18"></i>Report cancellation
                   </a>

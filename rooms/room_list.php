@@ -91,7 +91,7 @@ include __DIR__ . "/../shared/layout/head.php";
       <hr class="section-divider mb-3">
 
       <div class="d-flex flex-wrap align-items-center gap-3 mb-3">
-        <form method="get" class="d-flex flex-wrap gap-2">
+        <form method="get" action="rooms.php" id="room-filters" class="d-flex flex-wrap gap-2"
           <input type="hidden" name="building" value="<?php echo $building ?>">
           <input type="hidden" name="floor" value="<?php echo $floor ?>">
           <input type="hidden" name="status" value="<?php echo $status ?>">
@@ -123,17 +123,26 @@ include __DIR__ . "/../shared/layout/head.php";
 
   <?php include __DIR__ . "/../shared/layout/scripts.php"; ?>
   <script>
-    document.getElementById("search").addEventListener("input", function(e) {
-      var q = e.target.value.toLowerCase().replace(/[\s-]/g, "");
+    document.getElementById("room-filters").addEventListener("change", function() {
+      this.requestSubmit();
+    });
+
+    var search = document.getElementById("search");
+
+    function applySearch() {
+      var q = search.value.toLowerCase().replace(/[\s-]/g, "");
       var items = document.querySelectorAll(".room-item");
       var found = 0;
       for (var i = 0; i < items.length; i++) {
-        var show = q == "" ? items[i].dataset.here == "1" : items[i].dataset.name.replace(" ", "").indexOf(q) > -1;
+        var show = q == "" ? items[i].dataset.here == "1" : items[i].dataset.name.toLowerCase().replace(/[\s-]/g, "").indexOf(q) > -1;
         items[i].style.display = show ? "" : "none";
         if (show) found++;
       }
       document.getElementById("no-rooms").classList.toggle("d-none", found > 0);
-    });
+    }
+
+    search.addEventListener("input", applySearch);
+    applySearch();
   </script>
 </body>
 
