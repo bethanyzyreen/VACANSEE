@@ -238,7 +238,7 @@ include __DIR__ . "/../shared/layout/head.php";
             <h2>Day and time</h2>
             <p class="small text-muted mb-2">Each class must be between 1 and 5 hours long.</p>
             <div class="field-grid">
-              <label class="edit-field span-all">Date<span class="input-with-icon"><i data-lucide="calendar-days" width="20" height="20"></i><input type="date" name="date" id="date" value="<?php echo $date ?>" required></span>
+              <label class="edit-field span-all">Date<span class="input-with-icon"><i data-lucide="calendar-days" width="20" height="20"></i><input type="date" name="date" id="date" min="<?php echo date('Y-m-d') ?>" value="<?php echo $date ?>" required></span>
                 <small class="fw-normal">Repeats every <b id="day-name"><?php echo $escape($current['day']) ?></b></small></label>
               <label class="edit-field">Start time<span class="input-with-icon"><i data-lucide="clock-3" width="20" height="20"></i><input type="time" name="start" id="start" value="<?php echo $time_value($current['start']) ?>" required></span></label>
               <label class="edit-field">End time<span class="input-with-icon"><i data-lucide="clock-3" width="20" height="20"></i><input type="time" name="end" id="end" value="<?php echo $time_value($current['end']) ?>" required></span></label>
