@@ -5,9 +5,9 @@ if (session_status() === PHP_SESSION_NONE) {
 
 $host = 'localhost';
 $port = 5432;
-$dbname = 'diba';
+$dbname = 'VACANSEE2';
 $user = 'postgres';
-$password = '1313Hozier';
+$password = '111322';
 
 try {
     $pdo = new PDO(
