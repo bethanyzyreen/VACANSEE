@@ -31,7 +31,7 @@ function render_sidebar(array $buildings, array $rooms, string $building, array 
         <div class="fw-semibold"><?php echo htmlspecialchars($user['name']) ?></div>
         <div class="small opacity-75 text-nowrap" style="font-size: 0.75rem"><?php echo htmlspecialchars($user['label']) ?></div>
       </div>
-      <i data-lucide="chevron-down" width="18" height="18"></i>
+
     </div>
 
     <nav class="d-flex flex-column gap-2">
