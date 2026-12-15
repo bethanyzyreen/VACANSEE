@@ -16,13 +16,11 @@ $pdo_options = [
     PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
     PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
     PDO::ATTR_PERSISTENT => false,
-    // PDO's own 30 s default would override connect_timeout in the DSN
     PDO::ATTR_TIMEOUT => 3
 ];
 
 try {
     try {
-        // 1) Unahin ang server na puwedeng sulatan (primary)
         $pdo = new PDO(
             "pgsql:host=$host1,$host2;port=$port;dbname=$dbname;target_session_attrs=read-write",
             $user,
@@ -30,7 +28,6 @@ try {
             $pdo_options
         );
     } catch (PDOException $e) {
-        // 2) Walang primary: kumonekta sa kahit anong buhay na server (read-only standby)
         $pdo = new PDO(
             "pgsql:host=$host1,$host2;port=$port;dbname=$dbname;target_session_attrs=any",
             $user,
@@ -64,7 +61,6 @@ function executeQuery(string $query, array $params = [])
         $stmt->execute($params);
         return $stmt;
     } catch (PDOException $e) {
-        // 25006 = read_only_sql_transaction (nag-save habang standby)
         if ($e->getCode() === '25006') {
             dbReadOnlyMessage();
         }
